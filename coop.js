@@ -387,8 +387,9 @@ function coopComputeEnemyStats(level, isBoss) {
 }
 
 function coopComputeEnemyMaxHP(level, isBoss) {
-    let base = 50 + (level - 1) * 20;
-    if (isBoss) base *= 1.3;
+    // the same curve as solo (game.js BALANCE), then the co-op tax
+    let base = BALANCE.enemyHpBase + (level - 1) * BALANCE.enemyHpPerLevel;
+    if (isBoss) base *= BALANCE.bossHpMult;
     return Math.round(base * COOP_DIFFICULTY_MULT);
 }
 

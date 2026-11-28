@@ -216,7 +216,7 @@ describe('Co-op (two live clients)', { world: false }, function () {
         expect(H.g('coopLevel')).toBe(1);
         expect(G.g('coopLevel')).toBe(1);
         expect(G.g('coopEnemyHP')).toBe(H.g('coopEnemyHP'));
-        expect(H.g('coopEnemyMaxHP')).toBe(Math.round(50 * 1.5));
+        expect(H.g('coopEnemyMaxHP')).toBe(Math.round(H.g('BALANCE.enemyHpBase') * 1.5)); // solo's floor-1 HP + the co-op tax
     });
 
     it('both see the same opening board, and it has a valid move', function () {
@@ -300,11 +300,12 @@ describe('Status effects across the network (status.js)', { world: false }, func
             M.g('pvpUltCharge = 100; pvpUseUltimate()');
             await settleAll([A, B], bus);
             expect(W.g('pvpMyTurn'), 'their turn now').toBe(true);
-            expect(W.g('pvpStatusMe.burn'), 'ticked once at the start of it').toBe(2);
-            expect(M.g('pvpStatusOpp.burn'), 'synced back').toBe(2);
+            // the mage's ult burns for 4 turns (v1.57)
+            expect(W.g('pvpStatusMe.burn'), 'ticked once at the start of it').toBe(3);
+            expect(M.g('pvpStatusOpp.burn'), 'synced back').toBe(3);
             expect(W.g('pvpMyHP')).toBe(100 - ult - 4);
-            expect(M.$('pvp-opp-status-badges').textContent).toContain('🔥2');
-            expect(W.$('pvp-my-status-badges').textContent).toContain('🔥2');
+            expect(M.$('pvp-opp-status-badges').textContent).toContain('🔥3');
+            expect(W.$('pvp-my-status-badges').textContent).toContain('🔥3');
         } finally { A.destroy(); B.destroy(); }
     }, { timeout: 30000 });
 
@@ -328,9 +329,9 @@ describe('Status effects across the network (status.js)', { world: false }, func
             var max = 1000;
             H.g('coopUltCharge = 100; coopUseUltimate()');
             await settleAll([H, G], bus);
-            expect(H.g('coopEnemyStatus.burn'), 'ticked as the enemy struck back').toBe(2);
-            expect(G.g('coopEnemyStatus.burn'), "the guest's copy").toBe(2);
-            expect(G.$('coop-enemy-status-badges').textContent).toContain('🔥2');
+            expect(H.g('coopEnemyStatus.burn'), 'ticked as the enemy struck back').toBe(3); // a 4-turn burn (v1.57)
+            expect(G.g('coopEnemyStatus.burn'), "the guest's copy").toBe(3);
+            expect(G.$('coop-enemy-status-badges').textContent).toContain('🔥3');
             expect(G.g('coopEnemyHP')).toBe(H.g('coopEnemyHP'));
             // the guest's turn: a warrior ult stuns the enemy (sent to the host)
             expect(G.g('coopMyTurn')).toBe(true);

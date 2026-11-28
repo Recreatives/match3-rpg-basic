@@ -96,9 +96,24 @@ function minionTypeForLevel(lvl) {
 }
 let currentMinionType = 'normal';
 let swiftBonusUsed = false; // one extra move per enemy turn, not per match
+// Solo difficulty in one place (tests/balance.html tunes these live, see
+// docs/BALANCE-R0.md for how they were chosen).
+const BALANCE = {
+    enemyHpBase: 140,       // a floor-1 monster's HP (was 50: fights lasted 2-4 turns)
+    enemyHpPerLevel: 12,    // + per floor
+    bossHpMult: 1.2,        // a boss floor's HP on top
+    enemyPower: 0.55,       // every enemy tile's power (x the base numbers below) - longer
+                            // fights, so each hit is softer
+    enemyStatGrowth: 0.12,  // enemy tile power + per floor (x of floor 1)
+    bossStatMult: 1.0,      // a boss hits like a monster of its floor - its edge is its AI
+    enrageMult: 1.15,       // ... and this much harder below half HP
+    bossCareless: 0.6,      // share of a boss's turns played like a monster's (which errs 30%) -
+                            // a boss that always found the best move chained extra turns at will
+};
 function getEnemyStatsForLevel(lvl, isBoss) {
-    let scale = 1 + (lvl - 1) * 0.15;
-    if (isBoss) scale *= 1.3;
+    let scale = 1 + (lvl - 1) * BALANCE.enemyStatGrowth;
+    if (isBoss) scale *= BALANCE.bossStatMult;
+    scale *= BALANCE.enemyPower;
     return {
         sword: Math.round(4 * scale),
         heart: Math.round(3 * scale),
@@ -199,9 +214,9 @@ const CLASSES = {
     },
     BERSERKER: {
         name: "Berserker", emoji: "🪓",
-        desc: "<b>DPS:</b> +5 Kılıç / +15 Kafatası Hasarı, ama <b>%25 DAHA FAZLA HASAR</b> alır.",
+        desc: "<b>DPS:</b> +5 Kılıç / +15 Kafatası Hasarı, ama <b>%15 DAHA FAZLA HASAR</b> alır.",
         passive: (stats) => { stats.sword += 5; stats.skull_dmg += 15; },
-        dodgeChance: 0, incomingDmgMult: 1.25,
+        dodgeChance: 0, incomingDmgMult: 1.15,
         ultName: "BLOOD LUST",
         ultEffect: (ctx) => {
             ctx.dealDirectDamageToSelf(10);
@@ -238,15 +253,15 @@ const CLASSES = {
     },
     MAGE: {
         name: "Mage", emoji: "🧙",
-        desc: "<b>Ölçeklenme:</b> Ult her kullanımda <b>+10 Güç</b> kazanır.",
-        passive: (stats) => { stats.energy += 10; stats.sword -= 2; },
-        dodgeChance: 0, incomingDmgMult: 1.0,
+        desc: "<b>Ölçeklenme:</b> +10 Enerji, +25 Ult Gücü. Ult her kullanımda <b>+10 Güç</b> kazanır.",
+        passive: (stats) => { stats.energy += 10; stats.ult_dmg += 25; },
+        dodgeChance: 0.05, incomingDmgMult: 1.0,
         ultName: "ARCANE BLAST",
         ultEffect: (ctx) => {
             ctx.dealDamageToOpponent(TILE_STATS.ult_dmg);
             TILE_STATS.ult_dmg += 10;
             ctx.log(tf("ULT: Güç {val}'e yükseldi!", { val: TILE_STATS.ult_dmg }), "log-match");
-            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('burn', 3);
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('burn', 4);
         }
     },
     NECROMANCER: {
@@ -266,12 +281,12 @@ const CLASSES = {
     },
     PALADIN: {
         name: "Paladin", emoji: "⚜️",
-        desc: "<b>Kalkan:</b> +3 Zırh, +3 İyileşme, <b>%15 DAHA AZ</b> hasar alır. Ult büyük iyileştirir, biraz hasar verir.",
-        passive: (stats) => { stats.shield += 3; stats.heart += 3; },
-        dodgeChance: 0, incomingDmgMult: 0.85,
+        desc: "<b>Kalkan:</b> +3 Zırh, +2 İyileşme, <b>%10 DAHA AZ</b> hasar alır. Ult büyük iyileştirir, biraz hasar verir.",
+        passive: (stats) => { stats.shield += 3; stats.heart += 2; },
+        dodgeChance: 0, incomingDmgMult: 0.9,
         ultName: "DIVINE JUDGEMENT",
         ultEffect: (ctx) => {
-            let heal = Math.floor(TILE_STATS.heart * 4);
+            let heal = Math.floor(TILE_STATS.heart * 3);
             let dmg = Math.floor(TILE_STATS.ult_dmg * 0.6);
             ctx.healSelf(heal);
             ctx.dealDamageToOpponent(dmg);
@@ -282,24 +297,24 @@ const CLASSES = {
     // Effects roadmap Faz 7 - the first new class: nature, healing, poison
     DRUID: {
         name: "Druid", emoji: "🌿",
-        desc: "<b>Doğa:</b> +4 İyileşme, +2 Zırh. Ult hasar verir, iyileştirir ve düşmanı <b>ZEHİRLER</b>.",
-        passive: (stats) => { stats.heart += 4; stats.shield += 2; },
+        desc: "<b>Doğa:</b> +3 İyileşme, +2 Zırh. Ult hasar verir, iyileştirir ve düşmanı <b>ZEHİRLER</b>.",
+        passive: (stats) => { stats.heart += 3; stats.shield += 2; },
         dodgeChance: 0.05, incomingDmgMult: 1.0,
         ultName: "WRATH OF NATURE",
         ultEffect: (ctx) => {
             let dmg = Math.floor(TILE_STATS.ult_dmg * 0.8);
-            let heal = Math.floor(TILE_STATS.heart * 2);
+            let heal = Math.floor(TILE_STATS.heart * 1.2);
             ctx.dealDamageToOpponent(dmg);
             ctx.healSelf(heal);
             ctx.log(tf('ULT: Wrath of Nature {dmg} hasar verdi, {heal} iyileştirdi!', { dmg, heal }), "log-heal");
-            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('poison', 4);
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('poison', 3);
         }
     },
     // the storm: fast energy, chained lightning, an ult that charges the next one
     STORMCALLER: {
         name: "Stormcaller", emoji: "⚡",
-        desc: "<b>Fırtına:</b> +8 Enerji, +2 Kılıç. Ult hasar verir, ultun <b>%30'unu geri doldurur</b> ve düşmanı sersemletir.",
-        passive: (stats) => { stats.energy += 8; stats.sword += 2; },
+        desc: "<b>Fırtına:</b> +6 Enerji, +2 Kılıç. Ult hasar verir, ultun <b>%30'unu geri doldurur</b> ve düşmanı sersemletir.",
+        passive: (stats) => { stats.energy += 6; stats.sword += 2; },
         dodgeChance: 0.05, incomingDmgMult: 1.0,
         ultName: "TEMPEST",
         ultEffect: (ctx) => {
@@ -313,8 +328,8 @@ const CLASSES = {
     // bombs, acid and tonics: skull damage, a little healing, poison + weakness
     ALCHEMIST: {
         name: "Alchemist", emoji: "⚗️",
-        desc: "<b>Simya:</b> +10 Kafatası Hasarı, +2 İyileşme. Ult hasar verir, biraz iyileştirir, düşmanı <b>ZEHİRLER</b> ve <b>ZAYIFLATIR</b>.",
-        passive: (stats) => { stats.skull_dmg += 10; stats.heart += 2; },
+        desc: "<b>Simya:</b> +8 Kafatası Hasarı, +2 İyileşme. Ult hasar verir, biraz iyileştirir, düşmanı <b>ZEHİRLER</b> ve <b>ZAYIFLATIR</b>.",
+        passive: (stats) => { stats.skull_dmg += 8; stats.heart += 2; },
         dodgeChance: 0.05, incomingDmgMult: 1.0,
         ultName: "GRAND CONCOCTION",
         ultEffect: (ctx) => {
@@ -524,10 +539,10 @@ function startLevel() {
     enemySprite.classList.remove('dying');
     enemySprite.classList.add('enemy-display');
 
-    maxEnemyHP = 50 + ((level - 1) * 20);
+    let isBoss = (level % 5 === 0);
+    maxEnemyHP = Math.round((BALANCE.enemyHpBase + (level - 1) * BALANCE.enemyHpPerLevel) * (isBoss ? BALANCE.bossHpMult : 1));
     enemyHP = maxEnemyHP;
 
-    let isBoss = (level % 5 === 0);
     currentMinionType = minionTypeForLevel(level);
     swiftBonusUsed = false;
     bossEnraged = false;
@@ -1398,13 +1413,12 @@ function drainPlayerUltIfNeeded() {
 // gets its own single enrage.
 let bossEnraged = false;
 const BOSS_ENRAGE_HP_PCT = 0.5;
-const BOSS_ENRAGE_STAT_MULT = 1.3;
 function checkBossEnrage() {
     if (level % 5 !== 0 || bossEnraged) return;
     if (enemyHP > 0 && enemyHP <= maxEnemyHP * BOSS_ENRAGE_HP_PCT) {
         bossEnraged = true;
-        ENEMY_TILE_STATS.sword = Math.round(ENEMY_TILE_STATS.sword * BOSS_ENRAGE_STAT_MULT);
-        ENEMY_TILE_STATS.skull_dmg = Math.round(ENEMY_TILE_STATS.skull_dmg * BOSS_ENRAGE_STAT_MULT);
+        ENEMY_TILE_STATS.sword = Math.round(ENEMY_TILE_STATS.sword * BALANCE.enrageMult);
+        ENEMY_TILE_STATS.skull_dmg = Math.round(ENEMY_TILE_STATS.skull_dmg * BALANCE.enrageMult);
         enemySprite.classList.add('enraged');
         if (typeof cgStageDo === 'function') cgStageDo('enemy-sprite', 'setEnraged', true);
         log(t('⚠️ BOSS ENRAGED! Saldırıları %30 daha güçlü!'), 'log-crit');
@@ -1548,7 +1562,7 @@ function updateTurnBanner() {
 function enemyPlayTurn() {
     if (currentState !== STATE.PLAYING || enemyHP <= 0) return;
     let isBoss = (level % 5 === 0);
-    let move = isBoss ? findBestMove() : findMinionMove();
+    let move = (isBoss && Math.random() >= BALANCE.bossCareless) ? findBestMove() : findMinionMove();
 
     if (move) {
         let t1 = tiles[move.index];

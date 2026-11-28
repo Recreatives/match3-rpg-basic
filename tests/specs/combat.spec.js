@@ -13,12 +13,12 @@ var EXPECTED_PASSIVES = {
     BERSERKER: { sword: 5, skull_dmg: 15 },
     ROGUE: { energy: 5 },
     ARCHER: {},
-    MAGE: { energy: 10, sword: -2 },
+    MAGE: { energy: 10, ult_dmg: 25 },
     NECROMANCER: { lifeSteal: 3, skull_dmg: 8 },
-    PALADIN: { shield: 3, heart: 3 },
-    DRUID: { heart: 4, shield: 2 },
-    STORMCALLER: { energy: 8, sword: 2 },
-    ALCHEMIST: { skull_dmg: 10, heart: 2 }
+    PALADIN: { shield: 3, heart: 2 },
+    DRUID: { heart: 3, shield: 2 },
+    STORMCALLER: { energy: 6, sword: 2 },
+    ALCHEMIST: { skull_dmg: 8, heart: 2 }
 };
 
 function statsWithPassive(key) {
@@ -92,8 +92,8 @@ describe('Ultimates (solo combat context)', { isolate: 'each' }, function () {
     });
     it('MAGE: permanently grows ult_dmg by 10 per cast', async function (ctx) {
         await ultWith(ctx, 'MAGE');
-        expect(ctx.world.g('enemyHP')).toBe(500 - 35);
-        expect(ctx.world.g('TILE_STATS.ult_dmg')).toBe(45);
+        expect(ctx.world.g('enemyHP')).toBe(500 - 60); // 35 + the mage's own +25
+        expect(ctx.world.g('TILE_STATS.ult_dmg')).toBe(70);
     });
     it('NECROMANCER: heals half of the damage dealt (plus life steal on it)', async function (ctx) {
         await ultWith(ctx, 'NECROMANCER');
@@ -101,15 +101,15 @@ describe('Ultimates (solo combat context)', { isolate: 'each' }, function () {
         // 17 from the ult itself + floor(35 * 3%) = 1 life steal
         expect(ctx.world.g('playerHP')).toBe(50 + 17 + 1);
     });
-    it('PALADIN: heals 4x heart, deals 60% ult_dmg', async function (ctx) {
+    it('PALADIN: heals 3x heart, deals 60% ult_dmg', async function (ctx) {
         await ultWith(ctx, 'PALADIN');
-        expect(ctx.world.g('playerHP')).toBe(50 + 7 * 4);
+        expect(ctx.world.g('playerHP')).toBe(50 + 6 * 3);
         expect(ctx.world.g('enemyHP')).toBe(500 - Math.floor(35 * 0.6));
     });
-    it('DRUID: deals 80% ult_dmg and heals 2x heart', async function (ctx) {
+    it('DRUID: deals 80% ult_dmg and heals 1.2x heart', async function (ctx) {
         await ultWith(ctx, 'DRUID');
         expect(ctx.world.g('enemyHP')).toBe(500 - Math.floor(35 * 0.8));
-        expect(ctx.world.g('playerHP')).toBe(50 + ctx.world.g('TILE_STATS.heart') * 2);
+        expect(ctx.world.g('playerHP')).toBe(50 + Math.floor(ctx.world.g('TILE_STATS.heart') * 1.2));
     });
     it('STORMCALLER: ult_dmg, and 30% of the ult comes straight back', async function (ctx) {
         await ultWith(ctx, 'STORMCALLER');
@@ -306,7 +306,7 @@ describe('Spell schools (spells.js, prototype)', { isolate: 'each' }, function (
         expect(w.g('playerHP')).toBe(300 - Math.floor(100 * 0.85 * 0.75));
     });
 
-    it('Arcane: energy gives extra mana, every third spell is free, time warp keeps the turn', async function (ctx) {
+    it('Arcane: energy gives extra mana, every third spell is free, time warp is quick and costs the enemy a turn', async function (ctx) {
         var w = ctx.world;
         await mage(w, 'arkan');
         var played = 0;
@@ -317,10 +317,12 @@ describe('Spell schools (spells.js, prototype)', { isolate: 'each' }, function (
         expect(w.$('spell-btn-2').textContent, 'the third cast shows 0').toContain('0');
         w.$('spell-btn-2').click(); // time warp, free
         expect(w.g('spellState.mana')).toBe(100);
+        expect(w.g('isProcessing'), 'quick - still my turn').toBe(false);
+        expect(w.g('statusHas("enemy", "stun")'), 'the enemy will lose its next turn').toBe(true);
+        w.g('endTurnLogic()');
         await w.tick(3000);
-        expect(played, 'extra turn - the enemy waits').toBe(0);
+        expect(played, 'the enemy waits').toBe(0);
         expect(w.g('isPlayerTurn')).toBe(true);
-        expect(w.g('isProcessing')).toBe(false);
     });
 
     it('Arcane: the mana shield pays half of a hit with mana, for two enemy turns', async function (ctx) {
@@ -361,12 +363,12 @@ describe('Damage, armor, defense', { isolate: 'each' }, function () {
         expect(w.g('playerArmor')).toBe(5);
         expect(w.g('playerHP')).toBe(100);
     });
-    it('BERSERKER takes +25% incoming damage, PALADIN -15%', function (ctx) {
+    it('BERSERKER takes +15% incoming damage, PALADIN -10%', function (ctx) {
         var w = ctx.world;
         w.g("selectedClass = CLASSES.BERSERKER; playerArmor = 0; inflictDamage('player', 20)");
-        expect(w.g('playerHP')).toBe(75);
+        expect(w.g('playerHP')).toBe(77);
         w.g("playerHP = 100; selectedClass = CLASSES.PALADIN; inflictDamage('player', 20)");
-        expect(w.g('playerHP')).toBe(83);
+        expect(w.g('playerHP')).toBe(82);
     });
     it('ARCHER dodges roughly 20% of hits (seeded, 2000 rolls)', function (ctx) {
         var w = ctx.world;
@@ -412,10 +414,12 @@ describe('Damage, armor, defense', { isolate: 'each' }, function () {
 });
 
 describe('Enemy scaling & minions', { isolate: 'each' }, function () {
-    it('enemy stats grow 15%/level and bosses get x1.3', function (ctx) {
-        var f = ctx.world.g('getEnemyStatsForLevel');
-        expect(f(1, false)).toEqual({ sword: 4, heart: 3, shield: 4, energy: 10, skull_dmg: 15, skull_self_dmg: 8 });
-        expect(f(5, true).sword).toBe(Math.round(4 * 1.6 * 1.3));
+    it('enemy stats follow BALANCE: base x power, growth per floor, the boss multiplier', function (ctx) {
+        var f = ctx.world.g('getEnemyStatsForLevel'), B = ctx.world.g('BALANCE');
+        var base = { sword: 4, heart: 3, shield: 4, energy: 10, skull_dmg: 15, skull_self_dmg: 8 }, want = {};
+        Object.keys(base).forEach(function (k) { want[k] = Math.round(base[k] * B.enemyPower); });
+        expect(f(1, false)).toEqual(want);
+        expect(f(5, true).sword).toBe(Math.round(4 * (1 + 4 * B.enemyStatGrowth) * B.bossStatMult * B.enemyPower));
         for (var l = 1; l < 30; l++) expect(f(l + 1, false).skull_dmg).toBeGreaterThanOrEqual(f(l, false).skull_dmg);
     });
     it('minion types cycle normal/armored/swift/drain and every 5th level is a boss', function (ctx) {
@@ -450,7 +454,7 @@ describe('Enemy scaling & minions', { isolate: 'each' }, function () {
         expect(enemyMoves).toBe(2);
         expect(w.g('isPlayerTurn')).toBe(true);
     });
-    it('boss enrages exactly once at 50% HP (+30% sword/skull)', async function (ctx) {
+    it('boss enrages exactly once at 50% HP (BALANCE.enrageMult on sword/skull)', async function (ctx) {
         var w = ctx.world;
         await startSolo(w, 'WARRIOR', { level: 5 });
         var sword = w.g('ENEMY_TILE_STATS.sword'), skull = w.g('ENEMY_TILE_STATS.skull_dmg');
@@ -458,14 +462,19 @@ describe('Enemy scaling & minions', { isolate: 'each' }, function () {
         expect(w.g('bossEnraged')).toBe(false);
         w.g('enemyHP = Math.floor(maxEnemyHP * 0.5); checkBossEnrage(); checkBossEnrage()');
         expect(w.g('bossEnraged')).toBe(true);
-        expect(w.g('ENEMY_TILE_STATS.sword')).toBe(Math.round(sword * 1.3));
-        expect(w.g('ENEMY_TILE_STATS.skull_dmg')).toBe(Math.round(skull * 1.3));
+        var m = w.g('BALANCE.enrageMult');
+        expect(m, 'enraging makes it stronger').toBeGreaterThan(1);
+        expect(w.g('ENEMY_TILE_STATS.sword')).toBe(Math.round(sword * m));
+        expect(w.g('ENEMY_TILE_STATS.skull_dmg')).toBe(Math.round(skull * m));
         w.g('startLevel()');
         expect(w.g('bossEnraged')).toBe(false);
     });
-    it('enemy max HP = 50 + 20/level', async function (ctx) {
-        await startSolo(ctx.world, 'WARRIOR', { level: 7 });
-        expect(ctx.world.g('maxEnemyHP')).toBe(50 + 6 * 20);
+    it('enemy max HP = base + per floor (BALANCE); a boss floor has its own multiplier', async function (ctx) {
+        var w = ctx.world, B = w.g('BALANCE');
+        await startSolo(w, 'WARRIOR', { level: 7 });
+        expect(w.g('maxEnemyHP')).toBe(B.enemyHpBase + 6 * B.enemyHpPerLevel);
+        await startSolo(w, 'WARRIOR', { level: 10 });
+        expect(w.g('maxEnemyHP')).toBe(Math.round((B.enemyHpBase + 9 * B.enemyHpPerLevel) * B.bossHpMult));
     });
 });
 
@@ -609,7 +618,8 @@ describe('Golden master (seeded solo run)', { isolate: 'each', world: { seed: 20
     // own level from the 10-tier catalog - a different RNG path from there)
     // (v1.56: a chain resolves once the tiles have landed - its refill
     // draws from the RNG later, interleaved differently with other timers)
-    var EXPECTED = '24/5b302c33/8:47:51:85';
+    // (v1.57: the R1 balance pass - tougher, softer-hitting enemies, see docs/BALANCE-R0.md)
+    var EXPECTED = '25/bb637458/7:46:-31:100';
 
     it('40 scripted player moves produce the recorded fingerprint', async function (ctx) {
         var w = ctx.world, trace = [];

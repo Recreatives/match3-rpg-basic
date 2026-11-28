@@ -33,7 +33,7 @@
 </head>
 <body><main>
 <h1>Denge simülatörü</h1>
-<p class="sub">Gerçek oyunu bir botla oynatır (ekipmansız, sınıfın kendisi). Hücre: kazanma oranı, altında ortalama tur ve kazanınca kalan can. Bot: ult dolunca ult, okul varsa gücü yeten en pahalı büyü, yoksa (2,5 sn düşünüp) en iyi taş hamlesi.</p>
+<p class="sub">Gerçek oyunu bir botla oynatır (ekipmansız, sınıfın kendisi). Hücre: kazanma oranı, altında ortalama tur ve kazanınca kalan can. Bot: ult dolunca ult, okul varsa gücü yeten en pahalı büyü (hızlı büyüden sonra hamleye devam eder), yoksa (2,5 sn düşünüp) en iyi taş hamlesi.</p>
 <div id="status">Hazırlanıyor…</div>
 <div class="wrap"><table id="table"></table></div>
 <textarea id="csv" readonly placeholder="CSV burada çıkacak"></textarea>
@@ -57,6 +57,9 @@
 
     const world = await createWorld({ seed: +(P.get('seed') || 1), pixi: false });
     world.win.PFX_NO_PRELOAD = true;
+    // pre=JS run in the game before the first fight - e.g. pre=BALANCE.enemyHpBase=80
+    if (P.get('pre')) world.g(P.get('pre'));
+    const label = P.get('pre') ? ' · ' + P.get('pre') : '';
 
     async function fight(clsKey, floor, run) {
         const [cls, school] = clsKey.split(':');
@@ -73,7 +76,7 @@
             if (!world.g('isPlayerTurn') || world.g('isProcessing')) { await world.tick(500); continue; }
             turns++;
             if (world.g('ultCharge') >= 100) { world.g('useUltimate()'); await world.settle(30000); continue; }
-            const spell = world.g('spellSchool ? spellSchool.spells.map((s, i) => [i, s]).filter(p => spellCanCast(p[0]) && !p[1].quick).sort((a, b) => b[1].mana - a[1].mana).map(p => p[0])[0] : undefined');
+            const spell = world.g('spellSchool ? spellSchool.spells.map((s, i) => [i, s]).filter(p => spellCanCast(p[0])).sort((a, b) => b[1].mana - a[1].mana).map(p => p[0])[0] : undefined');
             if (spell !== undefined && spell !== null) { world.g('spellCast(' + spell + ')'); await world.settle(30000); continue; }
             if (think) await world.tick(think);
             if (world.g('currentState') !== S.PLAYING || !world.g('isPlayerTurn') || world.g('isProcessing')) continue;
@@ -122,8 +125,20 @@
         tr.appendChild(td);
         rows.push({ cls: clsKey, wr: wrAll });
     }
-    status.textContent = `Bitti: ${total} savaş, ${Math.round((performance.now() - t0) / 1000)} sn.`;
-    window.__BALANCE__ = { rows, csv: csv.join('\n') };
+    status.textContent = `Bitti: ${total} savaş, ${Math.round((performance.now() - t0) / 1000)} sn.${label}`;
+    // per-floor averages over every class: the difficulty curve at a glance
+    const lines = csv.slice(1).map(l => l.split(','));
+    const avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+    const floorSum = floors.map(f => {
+        const rs = lines.filter(r => +r[1] === f);
+        return `Kat ${f}: %${Math.round(avg(rs.map(r => +r[3])) * 100)} · ${avg(rs.map(r => +r[4])).toFixed(1)} tur · %${Math.round(avg(rs.map(r => +r[5])) * 100)} can`;
+    });
+    const summary = floorSum.join('\n') + '\n' + rows.map(r => `${r.cls} %${Math.round(r.wr * 100)}`).join(' · ');
+    const pre = document.createElement('pre');
+    pre.id = 'summary';
+    pre.textContent = summary;
+    status.after(pre);
+    window.__BALANCE__ = { rows, csv: csv.join('\n'), summary };
 })();
 </script>
 </body>

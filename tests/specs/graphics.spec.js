@@ -223,6 +223,7 @@ describe('Combat scene (G3)', { isolate: 'each' }, function () {
         freezeEnemyTurn(w);
         var b = noMatchBoard(); b[0] = b[1] = b[2] = 'sword';
         setBoard(w, b);
+        scriptRandom(w, [0.05, 0.45, 0.85]); // a calm refill: no chain firing a second, later shot
         w.g('checkForMatches(false)');
         var shots = w.doc.querySelectorAll('.cg-projectile');
         expect(shots.length).toBe(1);

@@ -76,10 +76,10 @@ Sayılar ilk taslaktır; denge simülatörüyle ayarlanacak. `U` = `ult_dmg` (bu
 
 | Büyü | Mana | Etki | Efekt |
 |---|---|---|---|
-| Buz Mızrağı | 25 | 0,6U hasar, yavaşlatır | ice/ice-lance → ice-shatter |
-| Dondur | 50 | 1 tur dondurma | status/frozen, ice/freeze |
-| Buz Zırhı (hızlı) | 35 | Zırh = 3× kalkan gücü | holy-divine-shield (buz paleti) |
-| Tipi | 60 | 1,0U hasar + 2 tur yavaşlama | ice/blizzard-vortex |
+| Buz Mızrağı | 25 | 0,7U hasar, yavaşlatır | ice/ice-lance → ice-shatter |
+| Dondur | 40 | 1 tur dondurma | status/frozen, ice/freeze |
+| Buz Zırhı (hızlı) | 35 | Zırh = 4× kalkan gücü | holy-divine-shield (buz paleti) |
+| Tipi | 60 | 1,2U hasar + 2 tur yavaşlama | ice/blizzard-vortex |
 
 - **Ult — Mutlak Sıfır:** 1,2U hasar + 1 tur dondurma + 3 tur yavaşlama. Efektler: ice/frost-nova, ice/icicle-fall.
 
@@ -89,10 +89,10 @@ Sayılar ilk taslaktır; denge simülatörüyle ayarlanacak. `U` = `ult_dmg` (bu
 
 | Büyü | Mana | Etki | Efekt |
 |---|---|---|---|
-| Arkan Füzeler | 25 | 3 × 0,25U | arcane/arcane-missiles |
-| Mana Kalkanı | 40 | 2 tur boyunca gelen hasarın yarısını mana öder | arcane/rune-circle |
-| Zaman Bükme | 55 | Ekstra tur | arcane/time-stop (kısa) |
-| Arkan Patlama | en az 20, tüm mana | Mana × 0,02U hasar | arcane/mana-burst + arcane-beam |
+| Arkan Füzeler | 25 | 3 × 0,3U | arcane/arcane-missiles |
+| Mana Kalkanı (hızlı) | 40 | 2 tur boyunca gelen hasarın yarısını mana öder | arcane/rune-circle |
+| Zaman Bükme (hızlı) | 60 | Düşman bir sonraki turunu kaybeder | arcane/time-stop (kısa) |
+| Arkan Patlama | en az 20, tüm mana | Mana × 0,03U hasar | arcane/mana-burst + arcane-beam |
 
 - **Ult — Zaman Durdurma:** 0,8U hasar + ekstra tur. Efekt: arcane/time-stop.
 
