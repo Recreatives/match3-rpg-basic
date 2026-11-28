@@ -222,6 +222,20 @@ describe('Spell schools (spells.js, prototype)', { isolate: 'each' }, function (
         expect(w.g('spellOnPlayerMatch("sword", 1)')).toBe(0);
     });
 
+    it('every school spell and ult plays a move of its own, with its effects baked', function (ctx) {
+        var w = ctx.world, S = w.g('SPELL_SCHOOLS.MAGE'), D = w.g('PFX_DATA'), T = w.g('CG_PFX_MOVES'), seen = {};
+        Object.keys(S).forEach(function (k) {
+            S[k].spells.concat([S[k].ult]).forEach(function (sp) {
+                var m = w.g('spellMoveById(' + JSON.stringify(sp.move) + ')');
+                expect(!!m, k + ' ' + sp.name + ' -> ' + sp.move).toBe(true);
+                (T[sp.move] || []).forEach(function (s) { if (s.fx) expect(!!D[s.fx], sp.move + ' sheet ' + s.fx).toBe(true); });
+                seen[sp.move] = (seen[sp.move] || 0) + 1;
+            });
+        });
+        // the school ults have their own picture (ARCANE BLAST's meteor was the bug)
+        ['ms.meteorshower', 'ms.zero', 'ms.timestop'].forEach(function (id) { expect(seen[id], id).toBe(1); });
+    });
+
     it('only the mage has the prototype schools', async function (ctx) {
         var w = ctx.world;
         await startSolo(w, 'WARRIOR');

@@ -30,14 +30,14 @@ const SPELL_SCHOOLS = {
             spells: [
                 { key: 'fireball', name: 'Ateş Topu', icon: '☄️', mana: 30, move: 'm.fireball',
                   cast(c) { c.damage(Math.round(spellU() * 0.7)); } },
-                { key: 'spark', name: 'Kıvılcım', icon: '✨', mana: 15, quick: true, move: 'm.fire',
+                { key: 'spark', name: 'Kıvılcım', icon: '✨', mana: 15, quick: true, move: 'ms.spark',
                   cast() { statusApply('enemy', 'burn', 3); } },
-                { key: 'flamewall', name: 'Alev Duvarı', icon: '🧱', mana: 40, move: 'm.ward',
+                { key: 'flamewall', name: 'Alev Duvarı', icon: '🧱', mana: 40, move: 'ms.flamewall',
                   cast() { spellState.flameWall = 2; } },
-                { key: 'firerain', name: 'Ateş Yağmuru', icon: '🌋', mana: 60, move: 'm.meteor',
+                { key: 'firerain', name: 'Ateş Yağmuru', icon: '🌋', mana: 60, move: 'ms.firerain',
                   cast(c) { for (let i = 0; i < 3; i++) c.damage(Math.round(spellU() * 0.4)); statusApply('enemy', 'burn', 3); } },
             ],
-            ult: { name: 'METEOR SHOWER', move: 'm.ult',
+            ult: { name: 'METEOR SHOWER', move: 'ms.meteorshower',
                    cast(c) { c.damage(Math.round(spellU() * 1.8)); statusApply('enemy', 'burn', 3); } },
         },
         buz: {
@@ -51,14 +51,14 @@ const SPELL_SCHOOLS = {
             spells: [
                 { key: 'icelance', name: 'Buz Mızrağı', icon: '🧊', mana: 25, move: 'm.shard',
                   cast(c) { c.damage(Math.round(spellU() * 0.7)); statusApply('enemy', 'slow', 2); } },
-                { key: 'freeze', name: 'Dondur', icon: '❄️', mana: 40, move: 'm.frost',
+                { key: 'freeze', name: 'Dondur', icon: '❄️', mana: 40, move: 'ms.freeze',
                   cast() { statusApply('enemy', 'freeze', 1); } },
-                { key: 'icearmor', name: 'Buz Zırhı', icon: '🛡️', mana: 35, quick: true, move: 'm.barrier',
+                { key: 'icearmor', name: 'Buz Zırhı', icon: '🛡️', mana: 35, quick: true, move: 'ms.icearmor',
                   cast(c) { c.armor(TILE_STATS.shield * 4); } },
-                { key: 'blizzard', name: 'Tipi', icon: '🌨️', mana: 60, move: 'm.spikes',
+                { key: 'blizzard', name: 'Tipi', icon: '🌨️', mana: 60, move: 'ms.blizzard',
                   cast(c) { c.damage(Math.round(spellU() * 1.2)); statusApply('enemy', 'slow', 2); } },
             ],
-            ult: { name: 'ABSOLUTE ZERO', move: 'm.frost',
+            ult: { name: 'ABSOLUTE ZERO', move: 'ms.zero',
                    cast(c) { c.damage(Math.round(spellU() * 1.2)); statusApply('enemy', 'freeze', 1); statusApply('enemy', 'slow', 3); } },
         },
         arkan: {
@@ -73,12 +73,12 @@ const SPELL_SCHOOLS = {
                   cast() { spellState.manaShield = 2; } },
                 // quick, and the enemy loses its next turn (an "extra turn" that
                 // ended this one first gave nothing back)
-                { key: 'timewarp', name: 'Zaman Bükme', icon: '⏳', mana: 60, quick: true, move: 'm.gather',
+                { key: 'timewarp', name: 'Zaman Bükme', icon: '⏳', mana: 60, quick: true, move: 'ms.timewarp',
                   cast() { statusApply('enemy', 'stun', 1); } },
                 { key: 'burst', name: 'Arkan Patlama', icon: '💥', mana: 20, all: true, move: 'm.beam',
                   cast(c, paid) { c.damage(Math.round(paid * 0.03 * spellU())); } },
             ],
-            ult: { name: 'TIME STOP', move: 'm.starfall',
+            ult: { name: 'TIME STOP', move: 'ms.timestop',
                    cast(c) { c.damage(Math.round(spellU() * 0.8)); c.extraTurn(); } },
         },
     },
@@ -99,6 +99,15 @@ function spellRefresh() {
     const cls = typeof selectedClass !== 'undefined' && selectedClass ? selectedClass.name.toUpperCase() : '';
     spellSchool = (SPELL_SCHOOLS[cls] && SPELL_SCHOOLS[cls][key]) || null;
     spellState = { mana: 0, casts: 0, flameWall: 0, manaShield: 0 };
+    // the school's own effect sheets, fetched with the fight (pfx.js)
+    if (spellSchool && typeof pfxWant === 'function' && typeof pfxSpecsFor === 'function') {
+        spellSchool.spells.concat([spellSchool.ult]).forEach(sp => {
+            const m = spellMoveById(sp.move);
+            if (!m) return;
+            pfxNamesOf(pfxSpecsFor(m)).forEach(pfxWant);
+            ((typeof PFX_SHOT_SHEETS !== 'undefined' && PFX_SHOT_SHEETS[m.shot]) || []).forEach(pfxWant);
+        });
+    }
     spellRender();
 }
 
@@ -168,12 +177,17 @@ function spellCtx(base) {
     };
 }
 
+// A spell's or school ult's move: its own (moves.js CG_SPELL_MOVES), or a class move.
+function spellMoveById(moveId) {
+    const own = (typeof CG_SPELL_MOVES !== 'undefined' && CG_SPELL_MOVES.mage) || [];
+    return [].concat(own, ...Object.values(CG_MOVES.mage), CG_ULTS.mage).find(x => x.id === moveId) || null;
+}
+
 function spellVisual(moveId) {
     if (typeof cgGetStage !== 'function' || typeof CG_MOVES === 'undefined') return;
     const st = cgGetStage('player-sprite');
     if (!st || !st._perform) return;
-    const all = [].concat(...Object.values(CG_MOVES.mage), CG_ULTS.mage);
-    const m = all.find(x => x.id === moveId);
+    const m = spellMoveById(moveId);
     if (m) st._perform(m);
 }
 

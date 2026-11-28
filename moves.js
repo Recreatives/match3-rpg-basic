@@ -425,13 +425,33 @@ const CG_ULTS = {
     warrior: cgMelee('w.ult', 'heavy', 'leap', CGC.white, cgAll(s => CG_VFX.afterimages(s, CGC.steel), cgSlashAt(CGC.white, { r: 0.6, width: 11 }), cgRingAt(CGC.blue, { r1: 1.3, width: 7 })), { tier: 3, ms: 1300, onImpact: cgGroundHit(CGC.blue, 16) }),
     berserker: cgMelee('b.ult', 'spin', 'charge', CGC.red, cgAll(s => CG_VFX.aura(s, CGC.red, { ms: 1300, pulses: 5 }), cgSlashAt(CGC.red, { a0: -Math.PI, a1: Math.PI, r: 0.5, cx: 0.5, spin: 3 }), cgSlashAt(CGC.orange, { a0: -Math.PI, a1: Math.PI, r: 0.4, cx: 0.5, spin: -3 })), { tier: 3, ms: 1300, pose: CG_POSE.spin(3), onImpact: cgGroundHit(CGC.red, 14) }),
     rogue: cgMelee('r.ult', 'xslash', 'blink', CGC.purple, cgAll(s => CG_VFX.afterimages(s, CGC.shadow, { n: 5 }), ...[0, 1, 2, 3].map(i => (s, c) => CG_VFX.slash(s, i % 2 ? CGC.white : CGC.purple, { ms: c.ms, at: c.impactMs / c.ms - 0.12 + i * 0.05, a0: i % 2 ? 0.3 : -2.3, a1: i % 2 ? 2.3 : -0.3, spin: i % 2 ? -1 : 1, cx: 0.66 }))), { tier: 3, ms: 1300 }),
-    archer: cgRanged('a.ult', 'bow', 'rain', CGC.gold, cgAll(s => CG_VFX.rune(s, CGC.gold, { ms: 1300, size: 0.7 }), s => CG_VFX.beam(s, CGC.leaf, { ms: 900 })), { tier: 3, ms: 1300, launchMs: 140, pose: CG_POSE.draw() }),
-    mage: cgRanged('m.ult', 'summon', 'meteor', CGC.orange, cgAll(s => CG_VFX.rune(s, CGC.cyan, { ms: 1300, size: 0.75 }), s => CG_VFX.orbit(s, CGC.blue, { n: 6, ms: 1300, inward: true })), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(12) }),
+    // PIERCING SHOT: one heavy arrow straight through (it rained arrows)
+    archer: cgRanged('a.ult', 'bow', 'pfxarrow', CGC.gold, cgAll(s => CG_VFX.rune(s, CGC.gold, { ms: 1300, size: 0.7 }), s => CG_VFX.beam(s, CGC.leaf, { ms: 900 })), { tier: 3, ms: 1300, launchMs: 140, pose: CG_POSE.draw() }),
+    // ARCANE BLAST: arcane power gathered and released at the foe (it dropped a meteor)
+    mage: cgRanged('m.ult', 'cast', 'orb', CGC.purple, cgAll(s => CG_VFX.rune(s, CGC.purple, { ms: 1300, size: 0.75 }), s => CG_VFX.orbit(s, CGC.purple, { n: 6, ms: 1300, inward: true })), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(12) }),
     necromancer: cgRanged('n.ult', 'summon', 'graspers', CGC.purple, cgAll(s => CG_VFX.aura(s, CGC.shadow, { ms: 1300, pulses: 5 }), s => CG_VFX.rune(s, CGC.purple, { ms: 1300, size: 0.7 })), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(10), onImpact: (s, c) => { if (c.foe && c.arena) c.arena.shoot('drain', c.arena.handPoint(s), c.arena.bodyPoint(c.foe, 0.5), 300, CGC.green); } }),
     druid: cgRanged('d.ult', 'summon', 'wave', CGC.leaf, cgAll(s => CG_VFX.rune(s, CGC.leaf, { ms: 1300, size: 0.7 }), s => CG_VFX.pillar(s, CGC.green, { ms: 1300 })), { tier: 3, ms: 1300, launchMs: 150, pose: CG_POSE.float(12) }),
     stormcaller: cgRanged('st.ult', 'summon', 'bolt', CGC.white, cgAll(s => CG_VFX.rune(s, CGC.cyan, { ms: 1300, size: 0.7 }), s => CG_VFX.flash(s, CGC.cyan, { ms: 500 })), { tier: 3, ms: 1300, launchMs: 150, pose: CG_POSE.float(12) }),
     alchemist: cgRanged('al.ult', 'throw', 'pfxbomb', CGC.orange, cgAll(s => CG_VFX.aura(s, CGC.green, { ms: 1300, pulses: 4 }), s => CG_VFX.ring(s, CGC.orange, { r1: 1.0, width: 6 })), { tier: 3, ms: 1300, launchMs: 200 }),
     paladin: cgRanged('p.ult', 'summon', 'smite', CGC.holy, cgAll(s => CG_VFX.pillar(s, CGC.gold, { ms: 1300 }), s => CG_VFX.flash(s, CGC.holy, { ms: 600 })), { tier: 3, ms: 1400, launchMs: 120, pose: CG_POSE.float(10), onImpact: cgGroundHit(CGC.gold, 14) }),
+};
+
+// --- SPELL SCHOOL MOVES (spells.js prototype) -------------------------------------------
+// The school spells and ults, one move each so the picture matches the name.
+// Kept out of CG_MOVES: a tile match never plays them.
+const CG_SPELL_MOVES = {
+    mage: [
+        cgRanged('ms.meteorshower', 'summon', 'meteor', CGC.orange, cgAll(s => CG_VFX.rune(s, CGC.orange, { ms: 1300, size: 0.75 }), cgExtraShots(2, 16)), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(12) }),
+        cgRanged('ms.spark', 'cast', 'bolt', CGC.orange, s => CG_VFX.particles(s, CGC.orange, { n: 8, y: 0.5, rise: 0.15, spread: 0.4, ms: 500 }), { pose: CG_POSE.float(5) }),
+        cgSelf('ms.flamewall', 'guard', CG_POSE.float(5), s => CG_VFX.pillar(s, CGC.orange, { ms: 1000 })),
+        cgRanged('ms.firerain', 'summon', 'meteor', CGC.orange, cgAll(s => CG_VFX.rune(s, CGC.orange, { ms: 1100, size: 0.65 }), cgExtraShots(2, 14)), { tier: 2, ms: 1200, launchMs: 140, pose: CG_POSE.float(10) }),
+        cgRanged('ms.freeze', 'cast', 'shard', CGC.cyan, s => CG_VFX.rune(s, CGC.cyan, { ms: 900, size: 0.6 }), { pose: CG_POSE.float(6) }),
+        cgSelf('ms.icearmor', 'guard', CG_POSE.float(4), s => CG_VFX.dome(s, CGC.cyan, { ms: 900 })),
+        cgRanged('ms.blizzard', 'summon', 'shard', CGC.cyan, cgAll(s => CG_VFX.rune(s, CGC.cyan, { ms: 1100, size: 0.65 }), cgExtraShots(2, 12)), { tier: 2, ms: 1200, pose: CG_POSE.float(10) }),
+        cgRanged('ms.zero', 'summon', 'shard', CGC.cyan, cgAll(s => CG_VFX.rune(s, CGC.cyan, { ms: 1300, size: 0.75 }), s => CG_VFX.flash(s, CGC.cyan, { ms: 500 })), { tier: 3, ms: 1300, pose: CG_POSE.float(12) }),
+        cgSelf('ms.timewarp', 'power', CG_POSE.float(6), s => CG_VFX.orbit(s, CGC.gold, { n: 6, inward: true })),
+        cgRanged('ms.timestop', 'summon', 'orb', CGC.gold, cgAll(s => CG_VFX.rune(s, CGC.gold, { ms: 1300, size: 0.75 }), s => CG_VFX.flash(s, CGC.gold, { ms: 500 })), { tier: 3, ms: 1300, pose: CG_POSE.float(12) }),
+    ],
 };
 
 // --- MONSTERS -----------------------------------------------------------------------
@@ -565,7 +585,8 @@ const CG_PFX_MOVES = (() => {
         'w.groundbreaker': [foe('impacts-ground-slam', 0.75), foe('explosions-dirt-explosion', 0.55)],
         'w.block': [self('impacts-shield-block')], 'w.guard': [shieldUp], 'w.kneel': [heal], 'w.drink': [heal],
         'w.roar': [rage], 'w.power': [charge],
-        'w.ult': [cleave, foe('impacts-ground-slam', 0.8), crit, foe('explosions-dirt-explosion', 0.6)],
+        // SHIELD SLAM: the shield takes the blow, then the ground shakes (it was a sword cleave)
+        'w.ult': [at('impacts-shield-block', { on: 'selfBody', scale: 0.6 }), blunt, foe('impacts-ground-slam', 0.8), foe('explosions-dirt-explosion', 0.6)],
         // berserker
         'b.whirl': [foe('melee-spin-slash')], 'b.chop': [cleave], 'b.kick': [blunt], 'b.frenzy': [foe('melee-double-slash')],
         'b.cleave': [cleave, slam], 'b.heavy': [crit], 'b.uppercut': [foe('melee-uppercut')],
@@ -584,21 +605,23 @@ const CG_PFX_MOVES = (() => {
         // archer (arrows: CG_SHOTS.pfxarrow, pfx.js)
         'a.bowbash': [blunt], 'a.venom': [foe('nature-acid-splash', 0.8)], 'a.pierce': [crit, spark],
         'a.herb': [heal], 'a.drink': [heal], 'a.focus': [charge],
-        'a.ult': [self('lightning-charge-up', 0.8, { at: 'start' }), crit, foe('impacts-ground-slam', 0.5)],
+        'a.ult': [self('lightning-charge-up', 0.8, { at: 'start' }), crit, hit('impacts-crit-hit-teal', 0.9), hit('impacts-ricochet', 0.9)],
         // mage (fireballs: pfxfireball, ice lances: pfxshard)
         'm.missile': [foe('arcane-mana-burst', 0.6)], 'm.spark': [hit('lightning-zap-hit', 0.8)],
         'm.meteor': [foe('fire-meteor', 0.6), NOSHOT], 'm.beam': [foe('arcane-mana-burst', 0.6)],
         'm.chain': [foe('lightning-lightning-strike', 0.55), NOSHOT], 'm.frost': [foe('ice-frost-nova', 0.6)],
         'm.barrier': [shieldUp], 'm.ward': [shieldUp], 'm.mend': [heal], 'm.pray': [heal],
         'm.channel': [charge], 'm.gather': [self('arcane-magic-circle-cast', 0.55, { at: 'start' })],
-        'm.ult': [self('arcane-magic-circle-cast', 0.55, { at: 'start' }), foe('fire-meteor', 0.7), NOSHOT],
+        // ARCANE BLAST: power gathers at the caster, an arcane orb flies, it bursts in stars (it dropped a meteor)
+        'm.ult': [self('arcane-magic-circle-cast', 0.55, { at: 'start' }), self('arcane-spell-charge', 0.8, { at: 'start', ms: 650 }), hit('arcane-mana-burst', 1.1), foe('arcane-star-fall', 0.45)],
         // necromancer (shadow bolts: pfxshadow)
         'n.siphon': [self('shadow-life-steal', 0.9), NOSHOT], 'n.drain': [self('shadow-life-steal', 0.9), NOSHOT],
         'n.grasp': [foe('shadow-grasping-hands', 0.8), NOSHOT], 'n.graspers': [foe('shadow-grasping-hands', 0.8), NOSHOT],
         'n.doom': [foe('shadow-grasping-hands', 0.8), foe('shadow-dark-explosion', 0.55), NOSHOT],
         'n.hex': [foe('shadow-hex-sigil', 0.8), NOSHOT],
         'n.ritual': [self('shadow-hex-sigil', 0.8)], 'n.dark': [skulls], 'n.souls': [skulls], 'n.leech': [skulls],
-        'n.ult': [foe('shadow-hex-sigil', 0.8, { at: 'start' }), foe('shadow-grasping-hands', 0.9), self('shadow-life-steal', 0.9), NOSHOT],
+        // SOUL SIPHON: the soul is drawn out of the foe and into the caster
+        'n.ult': [foe('shadow-hex-sigil', 0.8, { at: 'start' }), at('shadow-soul-drain', { on: 'self', scale: 0.8, ms: 1100 }), self('shadow-life-steal', 0.9), NOSHOT],
         // paladin
         'p.hammer': [blunt], 'p.swing': [slash], 'p.bash': [blunt, spark], 'p.crush': [blunt, slam],
         'p.judgement': [cleave, foe('holy-smite', 0.6)],
@@ -645,6 +668,17 @@ const CG_PFX_MOVES = (() => {
         'al.drink': [heal], 'al.elixir': [self('nature-healing-bloom', 0.8)],
         'al.brew': [charge], 'al.distill': [self('nature-spore-burst', 0.5)],
         'al.ult': [foe('nature-poison-cloud', 0.7, { ms: 1200 }), heal],
+        // spell schools (CG_SPELL_MOVES)
+        'ms.meteorshower': [self('arcane-magic-circle-cast', 0.55, { at: 'start' }), foe('fire-meteor', 0.7), foe('fire-meteor', 0.5, { at: 520 }), foe('fire-meteor', 0.55, { at: 760 }), NOSHOT],
+        'ms.spark': [hit('impacts-hit-spark-orange', 0.9), hit('status-burning', 1.0, { ms: 900 })],
+        'ms.flamewall': [at('fire-flame-pillar', { on: 'mid', scale: 0.5 }), self('fire-fire-ring', 0.6)], // the wall stands between the two
+        'ms.firerain': [foe('fire-meteor', 0.5), foe('fire-meteor', 0.45, { at: 480 }), foe('fire-meteor', 0.5, { at: 700 }), NOSHOT],
+        'ms.freeze': [hit('ice-freeze', 1.0), NOSHOT],
+        'ms.icearmor': [self('ice-ice-crystal', 1.1, { ms: 1000 }), at('impacts-shield-block', { on: 'selfBody', scale: 0.7 })], // a blue ice ward, not the holy gold one
+        'ms.blizzard': [foe('ice-blizzard-vortex', 0.9, { ms: 1200 }), foe('ice-icicle-fall', 0.6), NOSHOT],
+        'ms.zero': [self('arcane-magic-circle-cast', 0.55, { at: 'start' }), foe('ice-frost-nova', 0.8), hit('ice-freeze', 1.1), foe('ice-icicle-fall', 0.7), NOSHOT],
+        'ms.timewarp': [self('arcane-time-stop', 0.7)],
+        'ms.timestop': [self('arcane-magic-circle-cast', 0.55, { at: 'start' }), foe('arcane-time-stop', 1.0), hit('arcane-mana-burst', 0.9), NOSHOT],
         // Faz 5 - monsters (they stand on the right: pfx.js mirrors everything for them)
         'mn.club': [foe('melee-heavy-cleave'), blunt], 'mn.swipe': [foe('melee-claw-swipe')], 'mn.kick': [blunt],
         'mn.smash': [foe('melee-hammer-smash'), foe('impacts-ground-slam', 0.5)], 'mn.roar': [rage], 'mn.flex': [charge],
