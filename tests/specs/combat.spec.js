@@ -13,9 +13,12 @@ var EXPECTED_PASSIVES = {
     BERSERKER: { sword: 5, skull_dmg: 15 },
     ROGUE: { energy: 5 },
     ARCHER: {},
-    MAGE: { energy: 10, sword: -2 },
+    MAGE: { energy: 10, ult_dmg: 25 },
     NECROMANCER: { lifeSteal: 3, skull_dmg: 8 },
-    PALADIN: { shield: 3, heart: 3 }
+    PALADIN: { shield: 3, heart: 2 },
+    DRUID: { heart: 3, shield: 2 },
+    STORMCALLER: { energy: 6, sword: 2 },
+    ALCHEMIST: { skull_dmg: 8, heart: 2 }
 };
 
 function statsWithPassive(key) {
@@ -25,7 +28,7 @@ function statsWithPassive(key) {
 }
 
 describe('Classes', { isolate: 'each' }, function () {
-    it('there are exactly 7 classes, each with passive/ultEffect/ultName', function (ctx) {
+    it('there are exactly 10 classes, each with passive/ultEffect/ultName', function (ctx) {
         var C = ctx.world.g('CLASSES');
         expect(Object.keys(C).sort()).toEqual(Object.keys(EXPECTED_PASSIVES).sort());
         Object.keys(C).forEach(function (k) {
@@ -89,8 +92,8 @@ describe('Ultimates (solo combat context)', { isolate: 'each' }, function () {
     });
     it('MAGE: permanently grows ult_dmg by 10 per cast', async function (ctx) {
         await ultWith(ctx, 'MAGE');
-        expect(ctx.world.g('enemyHP')).toBe(500 - 35);
-        expect(ctx.world.g('TILE_STATS.ult_dmg')).toBe(45);
+        expect(ctx.world.g('enemyHP')).toBe(500 - 60); // 35 + the mage's own +25
+        expect(ctx.world.g('TILE_STATS.ult_dmg')).toBe(70);
     });
     it('NECROMANCER: heals half of the damage dealt (plus life steal on it)', async function (ctx) {
         await ultWith(ctx, 'NECROMANCER');
@@ -98,10 +101,26 @@ describe('Ultimates (solo combat context)', { isolate: 'each' }, function () {
         // 17 from the ult itself + floor(35 * 3%) = 1 life steal
         expect(ctx.world.g('playerHP')).toBe(50 + 17 + 1);
     });
-    it('PALADIN: heals 4x heart, deals 60% ult_dmg', async function (ctx) {
+    it('PALADIN: heals 3x heart, deals 60% ult_dmg', async function (ctx) {
         await ultWith(ctx, 'PALADIN');
-        expect(ctx.world.g('playerHP')).toBe(50 + 7 * 4);
+        expect(ctx.world.g('playerHP')).toBe(50 + 6 * 3);
         expect(ctx.world.g('enemyHP')).toBe(500 - Math.floor(35 * 0.6));
+    });
+    it('DRUID: deals 80% ult_dmg and heals 1.2x heart', async function (ctx) {
+        await ultWith(ctx, 'DRUID');
+        expect(ctx.world.g('enemyHP')).toBe(500 - Math.floor(35 * 0.8));
+        expect(ctx.world.g('playerHP')).toBe(50 + Math.floor(ctx.world.g('TILE_STATS.heart') * 1.2));
+    });
+    it('STORMCALLER: ult_dmg, and 30% of the ult comes straight back', async function (ctx) {
+        await ultWith(ctx, 'STORMCALLER');
+        expect(ctx.world.g('enemyHP')).toBe(500 - 35);
+        expect(ctx.world.g('ultCharge')).toBeGreaterThanOrEqual(30);
+    });
+    it('ALCHEMIST: ult_dmg, heals 1.5x heart, poisons and weakens', async function (ctx) {
+        await ultWith(ctx, 'ALCHEMIST');
+        expect(ctx.world.g('enemyHP')).toBe(500 - 35);
+        expect(ctx.world.g('playerHP')).toBe(50 + Math.floor(ctx.world.g('TILE_STATS.heart') * 1.5));
+        expect(ctx.world.g('statusHas("enemy", "poison") && statusHas("enemy", "weaken")')).toBe(true);
     });
     it('ult is refused below 100% charge', async function (ctx) {
         await ultWith(ctx, 'WARRIOR', 'ultCharge = 99');
@@ -112,6 +131,234 @@ describe('Ultimates (solo combat context)', { isolate: 'each' }, function () {
         expect(ctx.world.g('currentState')).toBe(ctx.world.g('STATE.GAMEOVER'));
         await ctx.world.settle(5000);
         expect(ctx.world.g('currentState')).toBe(ctx.world.g('STATE.REWARD'));
+    });
+});
+
+describe('Status effects (status.js, solo)', { isolate: 'each' }, function () {
+    async function fight(w, key) {
+        await startSolo(w, key, { level: 4 });
+        w.g('enemyHP = maxEnemyHP = 500; enemyArmor = 0; playerHP = maxPlayerHP = 200; playerArmor = 0; ultCharge = 100; isProcessing = false; currentMinionType = "normal"');
+    }
+
+    it('every class ult leaves its status on the enemy, shown as a badge', async function (ctx) {
+        var w = ctx.world, want = { WARRIOR: 'stun', BERSERKER: 'bleed', ROGUE: 'poison', ARCHER: 'bleed', MAGE: 'burn', NECROMANCER: 'poison', PALADIN: 'weaken', DRUID: 'poison', STORMCALLER: 'stun', ALCHEMIST: 'weaken' };
+        for (var key in want) {
+            await fight(w, key);
+            freezeEnemyTurn(w);
+            w.g('useUltimate()');
+            expect(w.g('statusHas("enemy", "' + want[key] + '")'), key + ' -> ' + want[key]).toBe(true);
+            expect(w.$('enemy-status-badges').textContent, key + ' badge').toContain(w.g('STATUS_DEFS.' + want[key] + '.icon'));
+        }
+    }, { timeout: 60000 }); // one fight per class (10)
+
+    it('burning hurts the enemy at the start of its turn, through armor, and counts down', async function (ctx) {
+        var w = ctx.world;
+        await fight(w, 'MAGE');
+        w.g('enemyArmor = 999; statusApply("enemy", "burn", 3); isPlayerTurn = true');
+        w.g('endTurnLogic()');
+        expect(w.g('enemyHP'), '4% of 500 through 999 armor').toBe(480);
+        expect(w.g('soloStatus.enemy.burn')).toBe(2);
+        expect(w.g('enemyArmor')).toBe(999);
+    });
+
+    it('a stunned enemy loses its turn: it comes straight back to the player', async function (ctx) {
+        var w = ctx.world;
+        await fight(w, 'WARRIOR');
+        var played = 0;
+        w.win.enemyPlayTurn = function () { played++; };
+        w.g('statusApply("enemy", "stun", 1); isPlayerTurn = true');
+        w.g('endTurnLogic()');
+        await w.tick(2000);
+        expect(played, 'enemy never moved').toBe(0);
+        expect(w.g('isPlayerTurn')).toBe(true);
+        expect(w.g('statusHas("enemy", "stun")'), 'used up').toBe(false);
+    });
+
+    it('a weakened enemy hits for a quarter less', async function (ctx) {
+        var w = ctx.world;
+        await fight(w, 'WARRIOR');
+        w.g('statusApply("enemy", "weaken", 2); isPlayerTurn = false');
+        w.g('inflictDamage("player", 100)');
+        expect(w.g('playerHP')).toBe(200 - 75);
+    });
+
+    it("the soul-drainer's skulls poison you; damage over time can end the fight", async function (ctx) {
+        var w = ctx.world;
+        await fight(w, 'WARRIOR');
+        w.g('currentMinionType = "drain"; isPlayerTurn = false; applyRPGEffects("skull", 1)');
+        expect(w.g('soloStatus.player.poison')).toBe(2);
+        expect(w.$('player-status-badges').textContent).toContain('☠');
+        w.g('enemyHP = 5; statusApply("enemy", "bleed", 3); isPlayerTurn = true; isProcessing = true');
+        w.g('endTurnLogic()');
+        expect(w.g('enemyHP') <= 0, 'bled out').toBe(true);
+        expect(w.g('currentState')).toBe(w.g('STATE.GAMEOVER'));
+    });
+
+    it('a new fight starts clean', async function (ctx) {
+        var w = ctx.world;
+        await fight(w, 'WARRIOR');
+        w.g('statusApply("enemy", "burn", 3); statusApply("player", "poison", 2)');
+        w.g('level = 5; startLevel()');
+        await w.settle(500);
+        expect(w.g('Object.keys(soloStatus.enemy).length + Object.keys(soloStatus.player).length')).toBe(0);
+        expect(w.$('enemy-status-badges').textContent).toBe('');
+    });
+});
+
+describe('Spell schools (spells.js, prototype)', { isolate: 'each' }, function () {
+    async function mage(w, school) {
+        await startSolo(w, 'MAGE', { level: 4 });
+        w.g('enemyHP = maxEnemyHP = 1000; enemyArmor = 0; playerHP = maxPlayerHP = 300; playerArmor = 0; isProcessing = false; isPlayerTurn = true; currentMinionType = "normal"');
+        if (school !== undefined) w.g('spellSetSchool(' + JSON.stringify(school) + ')');
+    }
+
+    it('without a school nothing changes: no spell bar, the class ult', async function (ctx) {
+        var w = ctx.world;
+        await mage(w);
+        expect(w.$('spell-bar').hidden).toBe(true);
+        expect(w.g('spellSchool')).toBe(null);
+        w.g('updateUI()');
+        expect(w.$('ult-btn').textContent).toContain('ARCANE BLAST');
+        expect(w.g('spellOnPlayerMatch("sword", 1)')).toBe(0);
+    });
+
+    it('every school spell and ult plays a move of its own, with its effects baked', function (ctx) {
+        var w = ctx.world, S = w.g('SPELL_SCHOOLS.MAGE'), D = w.g('PFX_DATA'), T = w.g('CG_PFX_MOVES'), seen = {};
+        Object.keys(S).forEach(function (k) {
+            S[k].spells.concat([S[k].ult]).forEach(function (sp) {
+                var m = w.g('spellMoveById(' + JSON.stringify(sp.move) + ')');
+                expect(!!m, k + ' ' + sp.name + ' -> ' + sp.move).toBe(true);
+                (T[sp.move] || []).forEach(function (s) { if (s.fx) expect(!!D[s.fx], sp.move + ' sheet ' + s.fx).toBe(true); });
+                seen[sp.move] = (seen[sp.move] || 0) + 1;
+            });
+        });
+        // the school ults have their own picture (ARCANE BLAST's meteor was the bug)
+        ['ms.meteorshower', 'ms.zero', 'ms.timestop'].forEach(function (id) { expect(seen[id], id).toBe(1); });
+    });
+
+    it('only the mage has the prototype schools', async function (ctx) {
+        var w = ctx.world;
+        await startSolo(w, 'WARRIOR');
+        w.g('spellSetSchool("ates")');
+        expect(w.g('spellSchool')).toBe(null);
+        expect(w.$('spell-bar').hidden).toBe(true);
+    });
+
+    it('matches fill mana (3 / 6 / 9), the bar shows it, a spell lights up when affordable', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'ates');
+        expect(w.$('spell-bar').hidden).toBe(false);
+        expect(w.$('spell-btn-0').disabled, 'fireball 30 - no mana yet').toBe(true);
+        w.g('spellOnPlayerMatch("heart", 1); spellOnPlayerMatch("heart", 2); spellOnPlayerMatch("heart", 3)');
+        expect(w.g('spellState.mana')).toBe(18);
+        w.g('spellState.mana = 30; spellRender()');
+        expect(w.$('spell-btn-0').disabled).toBe(false);
+        expect(w.$('spell-mana-text').textContent).toContain('30');
+    });
+
+    it('Fire: a fireball hits, costs mana and ends the turn; a quick spark does not', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'ates');
+        freezeEnemyTurn(w);
+        w.g('spellState.mana = 100; spellRender()');
+        var u = w.g('TILE_STATS.ult_dmg');
+        w.$('spell-btn-1').click(); // spark: quick
+        expect(w.g('statusHas("enemy", "burn")')).toBe(true);
+        expect(w.g('isProcessing'), 'quick - still my turn').toBe(false);
+        w.$('spell-btn-0').click(); // fireball
+        expect(w.g('enemyHP')).toBe(1000 - Math.round(u * 0.7));
+        expect(w.g('spellState.mana')).toBe(100 - 15 - 30);
+        expect(w.g('isProcessing'), 'turn is ending').toBe(true);
+    });
+
+    it('Fire: swords hit a burning enemy 20% harder; the school ult replaces the class ult', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'ates');
+        freezeEnemyTurn(w);
+        var sword = w.g('TILE_STATS.sword');
+        w.g('statusApply("enemy", "burn", 3); applyRPGEffects("sword", 1)');
+        expect(w.g('enemyHP')).toBe(1000 - Math.floor(sword * 1.2));
+        w.g('enemyHP = 1000; ultCharge = 100; isProcessing = false; updateUI()');
+        expect(w.$('ult-btn').textContent).toContain('METEOR SHOWER');
+        var u = w.g('TILE_STATS.ult_dmg');
+        w.g('useUltimate()');
+        expect(w.g('enemyHP')).toBe(1000 - Math.round(u * 1.8));
+        expect(w.g('TILE_STATS.ult_dmg'), 'the class ult (which grows) did not run').toBe(u);
+    });
+
+    it('Fire: the flame wall softens the next two enemy hits and burns the attacker', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'ates');
+        w.g('spellState.flameWall = 2; isPlayerTurn = false');
+        w.g('inflictDamage("player", 100)');
+        expect(w.g('playerHP')).toBe(300 - 60);
+        expect(w.g('statusHas("enemy", "burn")')).toBe(true);
+        w.g('inflictDamage("player", 100); inflictDamage("player", 100)');
+        expect(w.g('playerHP'), 'two softened, the third lands whole').toBe(300 - 60 - 60 - 100);
+    });
+
+    it('Frost: freeze makes the enemy lose its turn', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'buz');
+        var played = 0;
+        w.win.enemyPlayTurn = function () { played++; };
+        w.g('spellState.mana = 50; spellRender()');
+        w.$('spell-btn-1').click();
+        expect(w.g('statusHas("enemy", "freeze")')).toBe(true);
+        await w.tick(3000);
+        expect(played, 'enemy never moved').toBe(0);
+        expect(w.g('isPlayerTurn')).toBe(true);
+        expect(w.g('isProcessing')).toBe(false);
+    });
+
+    it('Frost: a slowed enemy hits 15% softer (stacks with weakness)', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'buz');
+        w.g('statusApply("enemy", "slow", 2); isPlayerTurn = false; inflictDamage("player", 100)');
+        expect(w.g('playerHP')).toBe(300 - 85);
+        w.g('playerHP = 300; statusApply("enemy", "weaken", 2); inflictDamage("player", 100)');
+        expect(w.g('playerHP')).toBe(300 - Math.floor(100 * 0.85 * 0.75));
+    });
+
+    it('Arcane: energy gives extra mana, every third spell is free, time warp is quick and costs the enemy a turn', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'arkan');
+        var played = 0;
+        w.win.enemyPlayTurn = function () { played++; };
+        w.g('spellOnPlayerMatch("energy", 1)');
+        expect(w.g('spellState.mana')).toBe(3 + 5);
+        w.g('spellState.mana = 100; spellState.casts = 2; spellRender()');
+        expect(w.$('spell-btn-2').textContent, 'the third cast shows 0').toContain('0');
+        w.$('spell-btn-2').click(); // time warp, free
+        expect(w.g('spellState.mana')).toBe(100);
+        expect(w.g('isProcessing'), 'quick - still my turn').toBe(false);
+        expect(w.g('statusHas("enemy", "stun")'), 'the enemy will lose its next turn').toBe(true);
+        w.g('endTurnLogic()');
+        await w.tick(3000);
+        expect(played, 'the enemy waits').toBe(0);
+        expect(w.g('isPlayerTurn')).toBe(true);
+    });
+
+    it('Arcane: the mana shield pays half of a hit with mana, for two enemy turns', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'arkan');
+        w.g('spellState.manaShield = 2; spellState.mana = 30; isPlayerTurn = false; inflictDamage("player", 40)');
+        expect(w.g('playerHP')).toBe(300 - 20);
+        expect(w.g('spellState.mana')).toBe(10);
+        w.g('spellPlayerTurnStart(); spellPlayerTurnStart()');
+        expect(w.g('spellState.manaShield')).toBe(0);
+    });
+
+    it('a new fight starts with empty mana; a spell can end the fight', async function (ctx) {
+        var w = ctx.world;
+        await mage(w, 'ates');
+        w.g('spellState.mana = 80; level = 5; startLevel()');
+        await w.settle(500);
+        expect(w.g('spellState.mana')).toBe(0);
+        expect(w.g('spellSchool && spellSchool.name')).toBe('Ateş');
+        w.g('enemyHP = 5; enemyArmor = 0; isPlayerTurn = true; isProcessing = false; currentState = STATE.PLAYING; spellState.mana = 30; spellRender()');
+        w.$('spell-btn-0').click();
+        expect(w.g('currentState')).toBe(w.g('STATE.GAMEOVER'));
     });
 });
 
@@ -130,12 +377,12 @@ describe('Damage, armor, defense', { isolate: 'each' }, function () {
         expect(w.g('playerArmor')).toBe(5);
         expect(w.g('playerHP')).toBe(100);
     });
-    it('BERSERKER takes +25% incoming damage, PALADIN -15%', function (ctx) {
+    it('BERSERKER takes +15% incoming damage, PALADIN -10%', function (ctx) {
         var w = ctx.world;
         w.g("selectedClass = CLASSES.BERSERKER; playerArmor = 0; inflictDamage('player', 20)");
-        expect(w.g('playerHP')).toBe(75);
+        expect(w.g('playerHP')).toBe(77);
         w.g("playerHP = 100; selectedClass = CLASSES.PALADIN; inflictDamage('player', 20)");
-        expect(w.g('playerHP')).toBe(83);
+        expect(w.g('playerHP')).toBe(82);
     });
     it('ARCHER dodges roughly 20% of hits (seeded, 2000 rolls)', function (ctx) {
         var w = ctx.world;
@@ -181,10 +428,12 @@ describe('Damage, armor, defense', { isolate: 'each' }, function () {
 });
 
 describe('Enemy scaling & minions', { isolate: 'each' }, function () {
-    it('enemy stats grow 15%/level and bosses get x1.3', function (ctx) {
-        var f = ctx.world.g('getEnemyStatsForLevel');
-        expect(f(1, false)).toEqual({ sword: 4, heart: 3, shield: 4, energy: 10, skull_dmg: 15, skull_self_dmg: 8 });
-        expect(f(5, true).sword).toBe(Math.round(4 * 1.6 * 1.3));
+    it('enemy stats follow BALANCE: base x power, growth per floor, the boss multiplier', function (ctx) {
+        var f = ctx.world.g('getEnemyStatsForLevel'), B = ctx.world.g('BALANCE');
+        var base = { sword: 4, heart: 3, shield: 4, energy: 10, skull_dmg: 15, skull_self_dmg: 8 }, want = {};
+        Object.keys(base).forEach(function (k) { want[k] = Math.round(base[k] * B.enemyPower); });
+        expect(f(1, false)).toEqual(want);
+        expect(f(5, true).sword).toBe(Math.round(4 * (1 + 4 * B.enemyStatGrowth) * B.bossStatMult * B.enemyPower));
         for (var l = 1; l < 30; l++) expect(f(l + 1, false).skull_dmg).toBeGreaterThanOrEqual(f(l, false).skull_dmg);
     });
     it('minion types cycle normal/armored/swift/drain and every 5th level is a boss', function (ctx) {
@@ -219,7 +468,7 @@ describe('Enemy scaling & minions', { isolate: 'each' }, function () {
         expect(enemyMoves).toBe(2);
         expect(w.g('isPlayerTurn')).toBe(true);
     });
-    it('boss enrages exactly once at 50% HP (+30% sword/skull)', async function (ctx) {
+    it('boss enrages exactly once at 50% HP (BALANCE.enrageMult on sword/skull)', async function (ctx) {
         var w = ctx.world;
         await startSolo(w, 'WARRIOR', { level: 5 });
         var sword = w.g('ENEMY_TILE_STATS.sword'), skull = w.g('ENEMY_TILE_STATS.skull_dmg');
@@ -227,14 +476,19 @@ describe('Enemy scaling & minions', { isolate: 'each' }, function () {
         expect(w.g('bossEnraged')).toBe(false);
         w.g('enemyHP = Math.floor(maxEnemyHP * 0.5); checkBossEnrage(); checkBossEnrage()');
         expect(w.g('bossEnraged')).toBe(true);
-        expect(w.g('ENEMY_TILE_STATS.sword')).toBe(Math.round(sword * 1.3));
-        expect(w.g('ENEMY_TILE_STATS.skull_dmg')).toBe(Math.round(skull * 1.3));
+        var m = w.g('BALANCE.enrageMult');
+        expect(m, 'enraging makes it stronger').toBeGreaterThan(1);
+        expect(w.g('ENEMY_TILE_STATS.sword')).toBe(Math.round(sword * m));
+        expect(w.g('ENEMY_TILE_STATS.skull_dmg')).toBe(Math.round(skull * m));
         w.g('startLevel()');
         expect(w.g('bossEnraged')).toBe(false);
     });
-    it('enemy max HP = 50 + 20/level', async function (ctx) {
-        await startSolo(ctx.world, 'WARRIOR', { level: 7 });
-        expect(ctx.world.g('maxEnemyHP')).toBe(50 + 6 * 20);
+    it('enemy max HP = base + per floor (BALANCE); a boss floor has its own multiplier', async function (ctx) {
+        var w = ctx.world, B = w.g('BALANCE');
+        await startSolo(w, 'WARRIOR', { level: 7 });
+        expect(w.g('maxEnemyHP')).toBe(B.enemyHpBase + 6 * B.enemyHpPerLevel);
+        await startSolo(w, 'WARRIOR', { level: 10 });
+        expect(w.g('maxEnemyHP')).toBe(Math.round((B.enemyHpBase + 9 * B.enemyHpPerLevel) * B.bossHpMult));
     });
 });
 
@@ -376,7 +630,10 @@ describe('Golden master (seeded solo run)', { isolate: 'each', world: { seed: 20
     // the loot level - and the RNG it consumes - changes with it)
     // (v1.39: non-boss floors drop loot half the time, at the character's
     // own level from the 10-tier catalog - a different RNG path from there)
-    var EXPECTED = '24/fb8525ad/8:46:53:85';
+    // (v1.56: a chain resolves once the tiles have landed - its refill
+    // draws from the RNG later, interleaved differently with other timers)
+    // (v1.57: the R1 balance pass - tougher, softer-hitting enemies, see docs/BALANCE-R0.md)
+    var EXPECTED = '25/bb637458/7:46:-31:100';
 
     it('40 scripted player moves produce the recorded fingerprint', async function (ctx) {
         var w = ctx.world, trace = [];

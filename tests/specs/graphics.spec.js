@@ -75,18 +75,19 @@ describe('Portrait renderer (shared WebGL)', { isolate: 'each' }, function () {
         expect(stage.renderCount).toBe(0);
     });
 
-    it('an idle visible arena breathes at ~30fps (15 in low graphics), never full frame rate', async function (ctx) {
+    it('an idle visible arena breathes every frame (smooth on any screen), ~15fps in low graphics', async function (ctx) {
         var w = ctx.world;
         onScreen(w);
         await startSolo(w, 'WARRIOR');
         var stage = w.g("cgGetStage('player-sprite')");
         await awaitInWorld(w, stage.setPortrait(w.g('CHARACTER_SPRITES.warrior')));
         await pumpFrames(w, 1300); // the monster's walk-in finishes first
-        var before = stage.renderCount;
+        var before = stage.renderCount, frames0 = w.g('cgShared.stats.frames');
         await pumpFrames(w, 1000);
-        var perSecond = stage.renderCount - before;
-        // painted fighters (the monsters too, since v1.37) idle at ~30fps
-        expect(perSecond, 'renders in 1s idle').toBeLessThan(40);
+        var perSecond = stage.renderCount - before, frames = w.g('cgShared.stats.frames') - frames0;
+        // v1.56: painted fighters (the monsters too) idle on every frame - the
+        // old ~30fps step juddered on 60-144Hz screens
+        expect(perSecond, 'renders in 1s idle (' + frames + ' frames)').toBeGreaterThan(frames * 0.9);
         expect(perSecond, 'idle breathing does repaint').toBeGreaterThan(5);
         // low graphics (weak phones): ~15fps
         w.g('cgToggleLowGraphics()');
@@ -110,7 +111,7 @@ describe('Portrait renderer (shared WebGL)', { isolate: 'each' }, function () {
         await pumpFrames(w, 1400); // ult burst ~1.2s + layer stagger
         expect(stage.activeTweens).toBe(0);
         expect(stage.effectLayer.children.length, 'burst sprites cleaned up').toBe(0);
-    });
+    }, { timeout: 45000 }); // real frames are pumped: slow on a CI runner
 
     it('portraits re-layout when the viewport changes size', async function (ctx) {
         var w = ctx.world;
@@ -222,6 +223,7 @@ describe('Combat scene (G3)', { isolate: 'each' }, function () {
         freezeEnemyTurn(w);
         var b = noMatchBoard(); b[0] = b[1] = b[2] = 'sword';
         setBoard(w, b);
+        scriptRandom(w, [0.05, 0.45, 0.85]); // a calm refill: no chain firing a second, later shot
         w.g('checkForMatches(false)');
         var shots = w.doc.querySelectorAll('.cg-projectile');
         expect(shots.length).toBe(1);
@@ -230,7 +232,7 @@ describe('Combat scene (G3)', { isolate: 'each' }, function () {
         expect(dx, 'flies to the player (their attack then crosses the arena)').toBeCloseTo((me.left + me.width / 2) - (tile.left + tile.width / 2), 1);
         await w.settle(5000);
         expect(w.doc.querySelectorAll('.cg-projectile').length, 'cleaned up').toBe(0);
-    });
+    }, { timeout: 45000 }); // a solo start + a full match resolve: >15s on a slow CI runner
 
     it('heal/shield shots go to your own portrait; low-graphics fires none', async function (ctx) {
         var w = ctx.world;
@@ -307,7 +309,8 @@ describe('Automatic quality (G4)', { isolate: 'each', world: { pixi: false } }, 
     it('a slow device (25 fps) switches itself to low graphics, remembered as auto', async function (ctx) {
         var w = ctx.world;
         fakeFps(w, 25);
-        expect(await w.g('cgRunAutoQuality()')).toBe('low-auto');
+        // two low samples (the second one after a pause) - awaitInWorld runs the fake clock
+        expect(await awaitInWorld(w, w.g('cgRunAutoQuality()'), 20000)).toBe('low-auto');
         expect(w.doc.documentElement.classList.contains('low-graphics-mode')).toBe(true);
         expect(w.$('low-graphics-btn').innerText).toBe('🐢');
         expect(w.win.localStorage.getItem('pixelDungeonQualitySource')).toBe('auto');
@@ -332,10 +335,19 @@ describe('Automatic quality (G4)', { isolate: 'each', world: { pixi: false } }, 
     it('the player can turn an auto-lowered device back to high, and it sticks', async function (ctx) {
         var w = ctx.world;
         fakeFps(w, 20);
-        await w.g('cgRunAutoQuality()');
+        await awaitInWorld(w, w.g('cgRunAutoQuality()'), 20000);
+        expect(w.g('cgQualityLevel()')).toBe('low-auto');
         w.g('cgToggleLowGraphics()');
         expect(w.g('cgQualityLevel()')).toBe('high');
         expect(await w.g('cgRunAutoQuality()')).toBe('high');
+    });
+
+    it('a dip while the game is still loading is not enough: a smooth second sample keeps high', async function (ctx) {
+        var w = ctx.world, samples = [30, 60], n = 0;
+        w.win.cgMeasureFps = function () { return Promise.resolve(samples[n++]); };
+        expect(await awaitInWorld(w, w.g('cgRunAutoQuality()'), 20000)).toBe('high');
+        expect(n, 'measured twice').toBe(2);
+        expect(w.win.localStorage.getItem('pixelDungeonQualitySource')).toBe(null);
     });
 
     it('a hidden tab is never measured', async function (ctx) {
@@ -357,6 +369,17 @@ describe('Automatic quality (G4)', { isolate: 'each', world: { pixi: false } }, 
         var p = w.g('cgMeasureFps(3000)');
         await w.tick(3100); // fake 3s pass instantly in real time
         expect(await p).toBeNull();
+    });});
+
+describe('Automatic quality: an old auto decision', { world: false }, function () {
+    it('an auto low-graphics from before v1.56 is forgotten once (it may have been a loading dip); manual stays', async function () {
+        var w = await createWorld({ pixi: false, storage: { pixelDungeonLowGraphics: 'true', pixelDungeonQualitySource: 'auto' } });
+        try {
+            expect(w.g('cgQualityLevel()')).toBe('high');
+            expect(w.win.localStorage.getItem('pixelDungeonQualitySource')).toBe(null);
+        } finally { w.destroy(); }
+        var m = await createWorld({ pixi: false, storage: { pixelDungeonLowGraphics: 'true', pixelDungeonQualitySource: 'manual' } });
+        try { expect(m.g('cgQualityLevel()')).toBe('low-manual'); } finally { m.destroy(); }
     });
 });
 
@@ -421,7 +444,8 @@ describe('Combat feedback (numbers, sparkles, bar pulse)', { isolate: 'each', wo
 
 describe('Arena moves (moves.js: variety, tiers, distance, timing)', { isolate: 'each' }, function () {
     var SLOTS = ['player-sprite', 'enemy-sprite', 'pvp-my-sprite', 'pvp-opp-sprite', 'coop-my-sprite', 'coop-ally-sprite', 'coop-enemy-sprite'];
-    var CLASSES = ['warrior', 'berserker', 'rogue', 'archer', 'mage', 'necromancer', 'paladin'];
+    // the 7 slots below play the first 7; the move-library checks cover all of them
+    var CLASSES = ['warrior', 'berserker', 'rogue', 'archer', 'mage', 'necromancer', 'paladin', 'druid', 'stormcaller', 'alchemist'];
     var ACTIONS = ['sword', 'skull', 'heart', 'shield', 'energy'];
     var JOINTS = ['legL', 'legR', 'torso', 'head', 'armL', 'armR'];
 
@@ -534,7 +558,8 @@ describe('Arena moves (moves.js: variety, tiers, distance, timing)', { isolate: 
             for (var f = 0; f < 12; f++) {
                 await pumpFrames(w, 60);
                 stages.forEach(function (st, i) { JOINTS.forEach(function (j) { peak[i] = Math.max(peak[i], Math.abs(st.joints[j].rotation)); }); });
-                if (f === 3) stages.forEach(function (st) { drew.push(st.effectLayer.children.length + st.backLayer.children.length); });
+                // vector effects live on the fighter, pixelfx ones (pfx.js) on its arena
+                if (f === 3) stages.forEach(function (st) { drew.push(st.effectLayer.children.length + st.backLayer.children.length + ((st.arena && st.arena.pfxLive) || 0)); });
             }
             peak.forEach(function (p, i) { expect(p, CLASSES[i] + '.' + act + ' moves a limb').toBeGreaterThan(0.3); });
             if (act !== 'shield') drew.forEach(function (n, i) { expect(n, CLASSES[i] + '.' + act + ' spawned effects').toBeGreaterThan(0); });
@@ -551,6 +576,8 @@ describe('Arena moves (moves.js: variety, tiers, distance, timing)', { isolate: 
         ['solo', 'pvp', 'coop'].forEach(function (k) {
             expect(w.g('cgArenas.' + k + '.fxLayer.children.length'), k + ' arena effects cleaned').toBe(0);
             expect(w.g('cgArenas.' + k + '.overlayLayer.children.length'), k + ' cinematic cleaned').toBe(0);
+            expect(w.g('cgArenas.' + k + '.pfxLive || 0'), k + ' pixelfx finished').toBe(0);
+            expect(w.g('cgArenas.' + k + '.pfxBack ? cgArenas.' + k + '.pfxBack.children.length : 0'), k + ' pixelfx back layer cleaned').toBe(0);
         });
     }, { timeout: 90000 });
 
@@ -611,6 +638,150 @@ describe('Arena moves (moves.js: variety, tiers, distance, timing)', { isolate: 
         expect(st.activeTweens).toBeGreaterThan(0);
         w.g('cgToggleLowGraphics()');
     });
+});
+
+describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, function () {
+    afterEach(function (ctx) { offScreen(ctx.world); });
+
+    function meshes(w, container) {
+        var Mesh = w.g('PIXI.Mesh'), n = 0;
+        (function walk(c) { c.children.forEach(function (ch) { if (ch instanceof Mesh) n++; walk(ch); }); })(container);
+        return n;
+    }
+    async function mageReady(w) {
+        onScreen(w);
+        // effects on, and kept on: a slow or hidden runner must not let
+        // auto-quality switch to low graphics mid-test
+        w.g("cgQualitySource = 'manual'; cgLowGraphics = false; cgApplyLowGraphicsState()");
+        await startSolo(w, 'MAGE', { immortal: true });
+        var me = w.g("cgGetStage('player-sprite')");
+        await awaitInWorld(w, me.setPortrait(w.g('CHARACTER_SPRITES.mage')));
+        await pumpFrames(w, 600);
+        return me;
+    }
+
+    it('every baked effect has sane data and all of its sheets load at the size the data says', async function (ctx) {
+        var w = ctx.world, D = w.g('PFX_DATA'), names = Object.keys(D);
+        expect(names.length, 'effects baked').toBeGreaterThanOrEqual(3);
+        for (var i = 0; i < names.length; i++) {
+            var n = names[i], d = D[n];
+            expect(d.frames > 0 && d.fps > 0 && d.cols >= 1 && d.cell[0] > 0 && d.cell[1] > 0, n + ' geometry').toBe(true);
+            expect(!!(d.layers.fc || d.layers.fl), n + ' has a front layer').toBe(true);
+            expect(await awaitInWorld(w, w.g('pfxLoad')(n)), n + ' loads').toBe(true);
+            var set = w.g('PFX.textures')[n];
+            Object.keys(d.layers).forEach(function (k) {
+                expect(set[k].source.width, n + '-' + k + ' width').toBe(Math.min(d.frames, d.cols) * d.cell[0]);
+                expect(set[k].source.height, n + '-' + k + ' height').toBe(Math.ceil(d.frames / d.cols) * d.cell[1]);
+            });
+        }
+    }, { timeout: 90000 }); // ~100 sheets
+
+    it('CG_PFX_MOVES only names real moves and baked sheets; every pfx shot has a vector fallback', function (ctx) {
+        var w = ctx.world, T = w.g('CG_PFX_MOVES'), D = w.g('PFX_DATA'), M = w.g('CG_MOVES'), U = w.g('CG_ULTS'), SHOTS = w.g('CG_SHOTS'), SHEETS = w.g('PFX_SHOT_SHEETS');
+        var ids = {};
+        Object.keys(M).forEach(function (c) { Object.keys(M[c]).forEach(function (a) { M[c][a].forEach(function (m) { ids[m.id] = m; }); }); ids[U[c].id] = U[c]; });
+        var MM = w.g('CG_MONSTER_MOVES');
+        Object.keys(MM).forEach(function (k) { Object.keys(MM[k]).forEach(function (a) { MM[k][a].forEach(function (m) { ids[m.id] = m; }); }); });
+        var SP = w.g('CG_SPELL_MOVES');
+        Object.keys(SP).forEach(function (c) { SP[c].forEach(function (m) { ids[m.id] = m; }); });
+        var n = 0;
+        Object.keys(T).forEach(function (id) {
+            expect(!!ids[id], 'a real move: ' + id).toBe(true);
+            T[id].forEach(function (s) {
+                if (s.noShot) { expect(ids[id].kind, id + ' noShot on a ranged move').toBe('ranged'); return; }
+                expect(!!D[s.fx], id + ' -> baked sheet ' + s.fx).toBe(true); n++;
+                expect(['foe', 'foeBody', 'self', 'selfBody', 'mid'].indexOf(s.on || 'foe') >= 0, id + ' on').toBe(true);
+            });
+        });
+        expect(n, 'effects wired to moves').toBeGreaterThanOrEqual(100);
+        Object.keys(ids).forEach(function (id) {
+            var shot = ids[id].shot;
+            if (!shot || shot.indexOf('pfx') !== 0) return;
+            expect(typeof SHOTS[shot], id + ' shot ' + shot).toBe('function');
+            (SHEETS[shot] || []).forEach(function (sh) { expect(!!D[sh], shot + ' sheet ' + sh).toBe(true); });
+        });
+        // every class has its ult and most of its attacks on pixelfx
+        Object.keys(M).forEach(function (c) { expect(!!T[U[c].id], c + ' ult').toBe(true); });
+    });
+
+    it('rare gear: rarity sparks, unique signatures and loot beams all point at baked sheets and real items', function (ctx) {
+        var w = ctx.world, D = w.g('PFX_DATA'), SP = w.g('PFX_RARITY_SPARK'), U = w.g('PFX_UNIQUE_FX'), DEF = w.g('PFX_UNIQUE_DEFAULT'), UL = w.g('UNIQUE_LEGENDARIES');
+        Object.keys(SP).forEach(function (r) { SP[r].forEach(function (n) { expect(!!D[n], r + ' spark ' + n).toBe(true); }); });
+        ['blue', 'yellow', 'green', 'orange', 'red', 'teal'].forEach(function (r) { expect(!!D['pickups-loot-beam-' + r], r + ' beam').toBe(true); });
+        var ids = {};
+        Object.keys(UL).forEach(function (r) { Object.keys(UL[r]).forEach(function (slot) { ids[UL[r][slot].id] = r; }); });
+        Object.keys(U).forEach(function (id) { expect(!!ids[id], 'a real unique: ' + id).toBe(true); expect(!!D[U[id][0]], id + ' -> ' + U[id][0]).toBe(true); });
+        Object.keys(ids).forEach(function (id) { expect(!!U[id], id + ' has a signature').toBe(true); });
+        Object.keys(DEF).forEach(function (r) { expect(!!D[DEF[r][0]], r + ' default').toBe(true); });
+    });
+
+    it("a hero's weapon rarity comes from its look, and a loot drop plays the chest and beam once loaded", async function (ctx) {
+        var w = ctx.world, me = await mageReady(w);
+        var item = { base_id: w.g("UNIQUE_LEGENDARIES.red.weapon.id"), rarity: 'red', slot: 'weapon', equipped_slot: 'weapon' };
+        await awaitInWorld(w, me.setAvatar(w.g('heroSpecFor')('mage', null, [item])));
+        expect(me.weaponRarity).toBe('red');
+        var foe = w.g("cgGetStage('enemy-sprite')");
+        ['pickups-loot-beam-teal', 'pickups-chest-open', 'ui-confetti'].forEach(function (n) { w.g('pfxLoad')(n); });
+        for (var i = 0; i < 3; i++) await awaitInWorld(w, w.g('pfxLoad')(['pickups-loot-beam-teal', 'pickups-chest-open', 'ui-confetti'][i]));
+        expect(w.g('pfxLootBeam')(foe, 'teal'), 'played').toBe(true);
+        await pumpFrames(w, 900);
+        expect(me.arena.pfxLive, 'chest + beam + confetti').toBeGreaterThanOrEqual(2);
+        await pumpFrames(w, 2600);
+        expect(me.arena.pfxLive, 'all done').toBe(0);
+        expect(me.arena.fxLayer.children.length, 'cleaned').toBe(0);
+    }, { timeout: 20000 });
+
+    it('our own effect (tools/fx-own): the rune awakening plays once when the ult fills, not on every refresh', async function (ctx) {
+        var w = ctx.world, me = await mageReady(w);
+        expect(w.g("PFX_DATA['own-rune-awaken'].src")).toBe('own/rune-awaken');
+        expect(await awaitInWorld(w, w.g("pfxLoad('own-rune-awaken')"))).toBe(true);
+        me.setUltReady(false);
+        me.setUltReady(true);
+        expect(me.arena.pfxLive, 'played').toBe(1);
+        me.setUltReady(true); me.setUltReady(true);
+        expect(me.arena.pfxLive, 'not again while it stays full').toBe(1);
+        await pumpFrames(w, 1700);
+        expect(me.arena.pfxLive).toBe(0);
+    }, { timeout: 20000 });
+
+    it('a class only fetches its own sheets when it steps into the arena', async function (ctx) {
+        var w = ctx.world;
+        w.g('PFX_NO_PRELOAD = false; PFX.textures = {}; PFX.loading = {}; PFX.preloaded = {}');
+        w.g("pfxPreloadClass('warrior')");
+        var asked = Object.keys(w.g('PFX.loading'));
+        expect(asked.indexOf('melee-sword-slash') >= 0, 'warrior slash requested').toBe(true);
+        expect(asked.indexOf('holy-holy-pillar') >= 0, 'no paladin pillar').toBe(false);
+        expect(asked.indexOf('shadow-dark-explosion') >= 0, 'no necromancer blast').toBe(false);
+    });
+
+    it("the mage's fireball flies as the baked pixelfx fireball, blows up, and leaves nothing behind", async function (ctx) {
+        var w = ctx.world, me = await mageReady(w);
+        expect(await awaitInWorld(w, w.g('pfxLoad')('fire-fireball'))).toBe(true);
+        expect(await awaitInWorld(w, w.g('pfxLoad')('explosions-small-explosion'))).toBe(true);
+        var arena = me.arena, move = w.g("CG_MOVES.mage.sword.find(function (m) { return m.id === 'm.fireball'; })");
+        expect(move.shot).toBe('pfxfireball');
+        me._perform(move);
+        await pumpFrames(w, 330);
+        expect(meshes(w, arena.fxLayer), 'the fireball, in flight').toBeGreaterThan(0);
+        expect(w.g('PFX.broken'), 'shader works').toBe(false);
+        await pumpFrames(w, 450);
+        expect(arena.pfxBack && meshes(w, arena.pfxBack), 'the blast\'s smoke, behind the fighters').toBeGreaterThan(0);
+        await pumpFrames(w, 2200);
+        expect(arena.fxLayer.children.length, 'front cleaned up').toBe(0);
+        expect(arena.pfxBack.children.length, 'back cleaned up').toBe(0);
+    }, { timeout: 20000 });
+
+    it('until the sheets are in, the old vector fireball plays instead (nothing waits on an image)', async function (ctx) {
+        var w = ctx.world, me = await mageReady(w);
+        await awaitInWorld(w, w.g('pfxLoad')('fire-fireball')); // the page's own preload is done...
+        w.g('PFX.textures = {}');                                 // ...then "not loaded yet"
+        me._perform(w.g("CG_MOVES.mage.sword.find(function (m) { return m.id === 'm.fireball'; })"));
+        await pumpFrames(w, 330);
+        expect(me.arena.fxLayer.children.length, 'something flew').toBeGreaterThan(0);
+        expect(meshes(w, me.arena.fxLayer), 'not the baked one').toBe(0);
+        await pumpFrames(w, 1500);
+        expect(me.arena.fxLayer.children.length, 'cleaned up').toBe(0);
+    }, { timeout: 20000 });
 });
 
 describe('Painted heroes (avatar.js + hero.js)', { isolate: 'each' }, function () {

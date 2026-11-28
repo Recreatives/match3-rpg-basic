@@ -12,3 +12,14 @@ Source: [Kenney Particle Pack](https://kenney.nl/assets/particle-pack) by Kenney
 License: CC0 (public domain) - no attribution required, included anyway as thanks.
 The shipped files are downscaled from the pack's 512x512 PNGs to 256x256 lossless WebP
 (they never render larger than ~260 device pixels in a portrait) - 869 KB -> 263 KB total.
+
+## pixel effects (`assets/fx/`, `tools/vendor/pixelfx/`)
+
+Source: [pixelfx](https://github.com/patch-gg/pixelfx) by Patch and Hugo Duprez.
+License: MIT (copy in `tools/vendor/pixelfx/LICENSE`); parts adapt Sprite Fusion's open-source
+pixel art VFX (Hugo Duprez, MIT) and Hollow Crown (rehan-remade, MIT), see its `NOTICE.md`.
+The sprite sheets in `assets/fx/` are baked from it by `tools/make_pixelfx.mjs` (no dithering; the
+game upscales them 4x with Scale2x on the GPU, `pfx.js`).
+
+Our own effects in `tools/fx-own/` (e.g. the rune awakening) are original work for this game, drawn
+with pixelfx's MIT-licensed drawing kit.

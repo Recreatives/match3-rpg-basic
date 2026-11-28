@@ -33,6 +33,16 @@ const CG_LOW_GRAPHICS_KEY = 'pixelDungeonLowGraphics';
 const CG_QUALITY_SOURCE_KEY = 'pixelDungeonQualitySource';
 let cgLowGraphics = localStorage.getItem(CG_LOW_GRAPHICS_KEY) === 'true';
 let cgQualitySource = localStorage.getItem(CG_QUALITY_SOURCE_KEY);
+// v1.56: an AUTO low-graphics decision from before the two-sample check
+// (cgRunAutoQuality) may have been a loading-time false alarm - forget it
+// once and measure again. A manual choice is never touched.
+if (cgQualitySource === 'auto' && localStorage.getItem('pixelDungeonQualityCheck') !== '2') {
+    cgLowGraphics = false;
+    cgQualitySource = null;
+    localStorage.removeItem(CG_LOW_GRAPHICS_KEY);
+    localStorage.removeItem(CG_QUALITY_SOURCE_KEY);
+}
+localStorage.setItem('pixelDungeonQualityCheck', '2');
 
 function cgEffectsEnabled() { return !cgLowGraphics; }
 
@@ -64,6 +74,7 @@ function cgToggleLowGraphics() {
 // overridden. A hidden tab (no frames at all) proves nothing and is skipped.
 const CG_AUTO_LOW_FPS = 40;
 const CG_AUTO_SAMPLE_MS = 3000;
+const CG_AUTO_RECHECK_MS = 4000;
 
 function cgMeasureFps(ms) {
     return new Promise(resolve => {
@@ -88,8 +99,19 @@ function cgPageVisible() { return !document.visibilityState || document.visibili
 async function cgRunAutoQuality() {
     if (cgQualitySource === 'manual' || cgLowGraphics) return cgQualityLevel();
     if (!cgPageVisible()) return cgQualityLevel();
-    const fps = await cgMeasureFps(CG_AUTO_SAMPLE_MS);
+    let fps = await cgMeasureFps(CG_AUTO_SAMPLE_MS);
     if (fps === null || cgQualitySource === 'manual') return cgQualityLevel();
+    // the first sample overlaps boot (scripts, portraits, sheets decoding):
+    // a strong machine can dip under the line there and was switched to low
+    // graphics for good - only a second low sample, once loading has calmed
+    // down, counts
+    if (fps < CG_AUTO_LOW_FPS) {
+        await new Promise(r => setTimeout(r, CG_AUTO_RECHECK_MS));
+        if (cgQualitySource === 'manual' || cgLowGraphics || !cgPageVisible()) return cgQualityLevel();
+        const again = await cgMeasureFps(CG_AUTO_SAMPLE_MS);
+        if (again === null) return cgQualityLevel();
+        fps = Math.max(fps, again);
+    }
     if (fps < CG_AUTO_LOW_FPS) {
         cgLowGraphics = true;
         cgQualitySource = 'auto';
@@ -112,6 +134,9 @@ const CHARACTER_SPRITES = {
     archer: 'assets/characters/archer.svg',
     mage: 'assets/characters/mage.svg',
     necromancer: 'assets/characters/necromancer.svg',
+    druid: 'assets/characters/druid.svg',
+    stormcaller: 'assets/characters/stormcaller.svg',
+    alchemist: 'assets/characters/alchemist.svg',
     paladin: 'assets/characters/paladin.svg',
 };
 
@@ -138,6 +163,7 @@ function cgRand() {
 // Idle breathing: a slow squash-and-stretch, repainted at ~15fps (plenty
 // for motion this subtle, and far cheaper than 60 on a phone).
 const CG_BREATH_STEP_MS = 66;
+const CG_IDLE_BLEND_MS = 350; // the idle easing back in after a move
 
 // --- CLASS CHOREOGRAPHY (per-class, per-action animation + vector CG_VFX) ------
 // Every hero class has its OWN move for every action - sword, skull, heart,
@@ -498,6 +524,9 @@ const CG_CLASS_RIGS = {
     archer: { sword: 'bow', skull: 'bow', shield: 'kneel', heart: 'heal', energy: 'power', ult: 'bow' },
     mage: { sword: 'cast', skull: 'cast', shield: 'block', heart: 'heal', energy: 'power', ult: 'cast' },
     necromancer: { sword: 'cast', skull: 'cast', shield: 'block', heart: 'heal', energy: 'power', ult: 'cast' },
+    druid: { sword: 'cast', skull: 'summon', shield: 'block', heart: 'heal', energy: 'power', ult: 'summon' },
+    stormcaller: { sword: 'cast', skull: 'push', shield: 'guard', heart: 'heal', energy: 'power', ult: 'summon' },
+    alchemist: { sword: 'throw', skull: 'throw', shield: 'dodge', heart: 'drink', energy: 'power', ult: 'throw' },
     paladin: { sword: 'slam', skull: 'slam', shield: 'block', heart: 'heal', energy: 'power', ult: 'slam' },
 };
 const CG_MONSTER_RIGS = {
@@ -550,6 +579,30 @@ const CG_CLASS_ACTIONS = {
         heart: { ms: 1000, pose: CG_POSE.float(6), fx: s => { CG_VFX.particles(s, CG_COL.cyan, { n: 10 }); CG_VFX.aura(s, CG_COL.blue); } },
         energy: { ms: 900, pose: CG_POSE.float(6), fx: s => { CG_VFX.rune(s, CG_COL.gold); CG_VFX.orbit(s, CG_COL.cyan, { n: 5 }); } },
         ult: { ms: 1400, pose: CG_POSE.float(12), fx: s => { CG_VFX.rune(s, CG_COL.cyan, { ms: 1400, size: 0.7 }); CG_VFX.orbit(s, CG_COL.blue, { n: 6, ms: 1400, inward: true }); CG_VFX.beam(s, CG_COL.cyan, { at: 0.5, ms: 1400 }); CG_VFX.flash(s, CG_COL.cyan, { ms: 500 }); } },
+    },
+    stormcaller: {
+        sword: { ms: 900, pose: CG_POSE.float(8), fx: s => { CG_VFX.rune(s, CG_COL.cyan); CG_VFX.beam(s, CG_COL.white); } },
+        skull: { ms: 1000, pose: CG_POSE.float(10), fx: s => { CG_VFX.flash(s, CG_COL.cyan, { ms: 400 }); CG_VFX.orbit(s, CG_COL.cyan, { n: 5 }); } },
+        shield: { ms: 1000, pose: CG_POSE.float(5), fx: s => { CG_VFX.dome(s, CG_COL.cyan); } },
+        heart: { ms: 1000, pose: CG_POSE.float(6), fx: s => { CG_VFX.aura(s, CG_COL.blue); CG_VFX.particles(s, CG_COL.cyan, { n: 8 }); } },
+        energy: { ms: 900, pose: CG_POSE.float(6), fx: s => { CG_VFX.orbit(s, CG_COL.white, { n: 6, inward: true }); } },
+        ult: { ms: 1400, pose: CG_POSE.float(12), fx: s => { CG_VFX.rune(s, CG_COL.cyan, { ms: 1400, size: 0.7 }); CG_VFX.pillar(s, CG_COL.white, { ms: 1400 }); CG_VFX.flash(s, CG_COL.cyan, { ms: 500 }); } },
+    },
+    alchemist: {
+        sword: { ms: 900, pose: CG_POSE.strike(6, 14), fx: s => { CG_VFX.particles(s, CG_COL.orange, { n: 8 }); } },
+        skull: { ms: 1000, pose: CG_POSE.strike(6, 14), fx: s => { CG_VFX.ring(s, CG_COL.green, { at: 0.45 }); CG_VFX.particles(s, CG_COL.green, { n: 8 }); } },
+        shield: { ms: 1000, pose: CG_POSE.dodge(12), fx: s => { CG_VFX.afterimages(s, CG_COL.leaf); } },
+        heart: { ms: 1000, pose: CG_POSE.float(5), fx: s => { CG_VFX.aura(s, CG_COL.green); } },
+        energy: { ms: 900, pose: CG_POSE.float(6), fx: s => { CG_VFX.orbit(s, CG_COL.orange, { n: 5 }); } },
+        ult: { ms: 1400, pose: CG_POSE.float(10), fx: s => { CG_VFX.ring(s, CG_COL.orange, { r1: 1.1, width: 6 }); CG_VFX.aura(s, CG_COL.green, { ms: 1400, pulses: 4 }); } },
+    },
+    druid: {
+        sword: { ms: 900, pose: CG_POSE.float(8), fx: s => { CG_VFX.rune(s, CG_COL.leaf); CG_VFX.particles(s, CG_COL.green, { n: 6, y: 0.4, vx: 0.8, rise: 0.05, at: 0.35 }); } },
+        skull: { ms: 1000, pose: CG_POSE.float(10), fx: s => { CG_VFX.rune(s, CG_COL.green); CG_VFX.ring(s, CG_COL.leaf, { at: 0.45 }); } },
+        shield: { ms: 1000, pose: CG_POSE.float(5), fx: s => { CG_VFX.dome(s, CG_COL.leaf); } },
+        heart: { ms: 1000, pose: CG_POSE.float(6), fx: s => { CG_VFX.particles(s, CG_COL.green, { n: 10 }); CG_VFX.aura(s, CG_COL.leaf); } },
+        energy: { ms: 900, pose: CG_POSE.float(6), fx: s => { CG_VFX.orbit(s, CG_COL.leaf, { n: 5 }); } },
+        ult: { ms: 1400, pose: CG_POSE.float(12), fx: s => { CG_VFX.rune(s, CG_COL.leaf, { ms: 1400, size: 0.7 }); CG_VFX.pillar(s, CG_COL.green, { ms: 1400 }); } },
     },
     necromancer: {
         sword: { ms: 900, pose: CG_POSE.float(4), fx: s => { CG_VFX.orbit(s, CG_COL.purple, { n: 4 }); CG_VFX.particles(s, CG_COL.purple, { n: 6, y: 0.5, vx: 0.8, rise: 0.05, at: 0.4 }); } },
@@ -624,6 +677,9 @@ const ULT_EFFECT_SPRITES = {
     rogue: [{ sprite: 'assets/effects/slash_04.webp', tint: 0x9b59b6 }, { sprite: 'assets/effects/spark_06.webp', tint: 0xe0c3fc }, { sprite: 'assets/effects/star_04.webp', tint: 0xd6a4ff }],
     archer: [{ sprite: 'assets/effects/muzzle_02.webp', tint: 0x2ecc71 }, { sprite: 'assets/effects/spark_06.webp', tint: 0xffffff }, { sprite: 'assets/effects/circle_04.webp', tint: 0x27ae60 }],
     mage: [{ sprite: 'assets/effects/magic_03.webp', tint: 0x3498db }, { sprite: 'assets/effects/star_04.webp', tint: 0x00d4ff }, { sprite: 'assets/effects/spark_06.webp', tint: 0x00eaff }],
+    stormcaller: [{ sprite: 'assets/effects/spark_06.webp', tint: 0x7fd8ff }, { sprite: 'assets/effects/light_02.webp', tint: 0xd0f0ff }, { sprite: 'assets/effects/circle_04.webp', tint: 0x3a8acf }],
+    alchemist: [{ sprite: 'assets/effects/smoke_04.webp', tint: 0x7acf3a }, { sprite: 'assets/effects/fire_01.webp', tint: 0xff9a3a }, { sprite: 'assets/effects/circle_03.webp', tint: 0x5a8a2a }],
+    druid: [{ sprite: 'assets/effects/magic_03.webp', tint: 0x6abf3a }, { sprite: 'assets/effects/star_04.webp', tint: 0xb8f07a }, { sprite: 'assets/effects/circle_04.webp', tint: 0x3d8a2a }],
     necromancer: [{ sprite: 'assets/effects/symbol_01.webp', tint: 0x8e44ad }, { sprite: 'assets/effects/smoke_04.webp', tint: 0x2c3e50 }, { sprite: 'assets/effects/circle_03.webp', tint: 0x4a148c }],
     paladin: [{ sprite: 'assets/effects/light_01.webp', tint: 0xf1c40f }, { sprite: 'assets/effects/circle_04.webp', tint: 0xffd700 }, { sprite: 'assets/effects/star_04.webp', tint: 0xfff9c4 }],
 };
@@ -763,42 +819,44 @@ function cgFrame(ticker) {
         if (stage.paused || !stage.portraitSprite) continue;
         if (!cgIsVisible(stage.arena ? stage.arena.canvasEl : stage.canvasEl)) continue;
         // Idle breathing, only while nothing else is animating the sprite.
-        if (stage.stripH && !stage.dead && stage.activeTweens === 0 && stage.idleStyle && stage.joints.shinL) {
-            // painted avatars: a livelier idle at ~30fps - the body sinks into
-            // its knees and rises (feet planted), arms and weapon drift out of
-            // phase, the head settles, each class at its own rhythm
-            // (15fps in low graphics - weak phones, auto-detected or chosen)
+        // Every frame (it used to step at ~30fps, which juddered against a
+        // 60-144Hz screen); 15fps only in low graphics. After a move it
+        // eases back in over CG_IDLE_BLEND_MS - the move ends on the rest
+        // pose, the idle used to pick up mid-sway and snap.
+        const idle = stage.stripH && !stage.dead && stage.activeTweens === 0;
+        if (!idle) stage.idleFrom = null;
+        else {
             const now = performance.now();
-            const step = Math.floor(now / (cgLowGraphics ? CG_BREATH_STEP_MS : 33));
+            if (stage.idleFrom == null) stage.idleFrom = now;
+            const step = cgLowGraphics ? Math.floor(now / CG_BREATH_STEP_MS) : cgShared.stats.frames;
             if (step !== stage.lastFrame) {
                 stage.lastFrame = step;
-                const I = stage.idleStyle, sec = now / 1000, ph = stage.breathPhase, w = 2 * Math.PI * I.hz;
-                const b = 0.5 + 0.5 * Math.sin(sec * w + ph);
-                const j = stage.joints;
-                stage.portraitSprite.scale.set(stage.portraitBaseScale);
-                if (j.torso) j.torso.rotation = I.torso * Math.sin(sec * w * 0.5 + ph + 1);
-                if (j.head) j.head.rotation = I.head * Math.sin(sec * w * 0.5 + ph + 2.2);
-                if (j.armR) j.armR.rotation = I.sway * Math.sin(sec * w + ph + 0.9);
-                if (j.foreR) j.foreR.rotation = -I.sway * 1.3 * Math.sin(sec * w + ph + 1.6);
-                if (j.armL) j.armL.rotation = -I.sway * 0.8 * Math.sin(sec * w + ph + 0.3);
-                if (j.foreL) j.foreL.rotation = I.sway * 1.1 * Math.sin(sec * w + ph + 1.1);
-                ['legL', 'legR', 'shinL', 'shinR'].forEach(n => { if (j[n]) j[n].rotation = 0; });
-                stage._setDrop(I.bob * b);
-                stage.needsRender = true;
-            }
-        } else if (stage.stripH && !stage.dead && stage.activeTweens === 0) {
-            const now = performance.now();
-            const step = Math.floor(now / CG_BREATH_STEP_MS);
-            if (step !== stage.lastFrame) {
-                stage.lastFrame = step;
-                const sec = now / 1000, b = Math.sin(sec * 2.4 + stage.breathPhase);
-                stage.portraitSprite.scale.set(stage.portraitBaseScale * (1 - 0.012 * b), stage.portraitBaseScale * (1 + 0.022 * b));
-                // idle life: arms sway out of phase, head bobs, weight shifts
-                const j = stage.joints;
-                if (j.armL) j.armL.rotation = 0.07 * Math.sin(sec * 2.4 + stage.breathPhase + 0.6);
-                if (j.armR) j.armR.rotation = -0.07 * Math.sin(sec * 2.4 + stage.breathPhase + 1.2);
-                if (j.head) j.head.rotation = 0.04 * Math.sin(sec * 1.2 + stage.breathPhase);
-                if (j.torso) j.torso.rotation = 0.015 * Math.sin(sec * 1.2 + stage.breathPhase + 2);
+                const u = Math.min(1, (now - stage.idleFrom) / CG_IDLE_BLEND_MS), k = u * u * (3 - 2 * u);
+                const sec = now / 1000, j = stage.joints;
+                if (stage.idleStyle && j.shinL) {
+                    // painted avatars: the body sinks into its knees and rises
+                    // (feet planted), arms and weapon drift out of phase, the
+                    // head settles, each class at its own rhythm
+                    const I = stage.idleStyle, ph = stage.breathPhase, w = 2 * Math.PI * I.hz;
+                    const b = 0.5 + 0.5 * Math.sin(sec * w + ph);
+                    stage.portraitSprite.scale.set(stage.portraitBaseScale);
+                    if (j.torso) j.torso.rotation = k * I.torso * Math.sin(sec * w * 0.5 + ph + 1);
+                    if (j.head) j.head.rotation = k * I.head * Math.sin(sec * w * 0.5 + ph + 2.2);
+                    if (j.armR) j.armR.rotation = k * I.sway * Math.sin(sec * w + ph + 0.9);
+                    if (j.foreR) j.foreR.rotation = -k * I.sway * 1.3 * Math.sin(sec * w + ph + 1.6);
+                    if (j.armL) j.armL.rotation = -k * I.sway * 0.8 * Math.sin(sec * w + ph + 0.3);
+                    if (j.foreL) j.foreL.rotation = k * I.sway * 1.1 * Math.sin(sec * w + ph + 1.1);
+                    ['legL', 'legR', 'shinL', 'shinR'].forEach(n => { if (j[n]) j[n].rotation = 0; });
+                    stage._setDrop(k * I.bob * b);
+                } else {
+                    const b = k * Math.sin(sec * 2.4 + stage.breathPhase);
+                    stage.portraitSprite.scale.set(stage.portraitBaseScale * (1 - 0.012 * b), stage.portraitBaseScale * (1 + 0.022 * b));
+                    // idle life: arms sway out of phase, head bobs, weight shifts
+                    if (j.armL) j.armL.rotation = k * 0.07 * Math.sin(sec * 2.4 + stage.breathPhase + 0.6);
+                    if (j.armR) j.armR.rotation = -k * 0.07 * Math.sin(sec * 2.4 + stage.breathPhase + 1.2);
+                    if (j.head) j.head.rotation = k * 0.04 * Math.sin(sec * 1.2 + stage.breathPhase);
+                    if (j.torso) j.torso.rotation = k * 0.015 * Math.sin(sec * 1.2 + stage.breathPhase + 2);
+                }
                 stage.needsRender = true;
             }
         }
@@ -922,7 +980,10 @@ class CombatStage {
         if (this.stripW) {
             // Fit within the canvas while preserving aspect ratio, leaving
             // side room for the class actions to lunge/dash into.
-            const scale = Math.min((h * 0.9) / this.stripH, (w * 0.8) / this.stripW, 4) * (this.sizeBoost || 1);
+            // A tall slot (the wide-screen arena) lets the fighter use its whole
+            // width - it is height, not width, that should limit it there.
+            const wFit = h > w * 1.3 ? 1.0 : 0.8;
+            const scale = Math.min((h * 0.9) / this.stripH, (w * wFit) / this.stripW, 4) * (this.sizeBoost || 1);
             this.portraitBaseScale = scale;
         }
         sprite.scale.set(this.portraitBaseScale);
@@ -975,6 +1036,11 @@ class CombatStage {
     async setAvatar(spec) {
         await this.ready;
         if (typeof avPaint !== 'function') return;
+        // its effect sheets (pfx.js) - a monster borrows a class body but has its own moves
+        if (spec && spec.cls && !String(spec.charKey || '').startsWith('monster_') && typeof pfxPreloadClass === 'function') pfxPreloadClass(spec.cls);
+        if (spec && typeof pfxPreloadGear === 'function') pfxPreloadGear(spec);
+        // the weapon's rarity: every blow sparks in its color (pfx.js pfxRaritySpark)
+        this.weaponRarity = (spec && spec.gear && spec.gear.weapon && spec.gear.weapon.rarity) || null;
         const painted = avPaint(spec);
         const token = this.url = 'avatar:' + JSON.stringify(spec);
         this.charKey = spec.charKey || ('avatar_' + (spec.cls || 'hero'));
@@ -1145,6 +1211,7 @@ class CombatStage {
     async setMonster(type, level) {
         if (typeof avMonsterSpec !== 'function') return this.setPortrait(MONSTER_SPRITES[type] || MONSTER_SPRITES.normal);
         await this.setAvatar(avMonsterSpec(type, level));
+        if (typeof pfxPreloadMonster === 'function') pfxPreloadMonster(this.charKey); // its effect sheets (pfx.js)
         if (this.arena && this.side === 'right') this.playEntrance();
     }
 
@@ -1394,6 +1461,7 @@ class CombatStage {
     // plays twice in a row.
     async playClassMotion(classKey, tileType, power, combo) {
         await this.ready;
+        if (typeof pfxPreloadClass === 'function') pfxPreloadClass(classKey);
         const act = tileType === 'teamheal' ? 'heart' : tileType;
         let list = typeof cgMovesFor === 'function' ? cgMovesFor(classKey, act) : null;
         // what's in the hand changes how it swings (moves.js CG_WEAPON_MOVES)
@@ -1433,9 +1501,12 @@ class CombatStage {
         if (foe) foe.incomingTier = Math.max(foe.incomingTier || 0, tier);
         this.lastAction = move;
         const ctx = { stage: this, foe, arena, reach, impactMs, ms, f, tier };
-        if (move.fx && cgEffectsEnabled()) move.fx(this, ctx);
+        // the move's pixelfx effects (pfx.js, moves.js CG_PFX_MOVES) when they
+        // are loaded, its vector effects otherwise
+        const pfxDone = typeof pfxRunMove === 'function' && pfxRunMove(move, this, ctx);
+        if (!pfxDone && move.fx && cgEffectsEnabled()) move.fx(this, ctx);
         if (kind === 'melee' && this.weaponTrail !== null && this.weaponTrail !== undefined && cgEffectsEnabled()) this._weaponTrail(this.weaponTrail, ms);
-        if (kind === 'ranged' && move.shot && foe) {
+        if (kind === 'ranged' && move.shot && foe && !(pfxDone && pfxNoShot(move))) {
             const launch = move.launchMs || 230;
             this._after(launch, () => {
                 if (foe.dead && !foe.portraitSprite) return;
@@ -1443,11 +1514,13 @@ class CombatStage {
             });
         }
         this._after(impactMs, () => {
-            if (move.onImpact && cgEffectsEnabled()) move.onImpact(this, ctx);
+            // (pixelfx moves bring their own impact - no vector burst on top)
+            if (!pfxDone && move.onImpact && cgEffectsEnabled()) move.onImpact(this, ctx);
             if (!foe) return;
+            if (kind !== 'self' && this.weaponRarity && cgEffectsEnabled() && typeof pfxRaritySpark === 'function') pfxRaritySpark(this, foe);
             if (tier >= 2) cgHitStop(tier >= 3 ? 110 : 60);
             arena.shake(tier >= 3 ? 7 : tier === 2 ? 4 : 2, 260);
-            if (kind === 'melee') {
+            if (kind === 'melee' && !pfxDone) {
                 const p = arena.bodyPoint(foe, 0.55);
                 arena.impact(p.x - f * 8, p.y, move.color || 0xffffff, 0.5 + 0.3 * tier);
             }
@@ -1526,7 +1599,7 @@ class CombatStage {
             this.activeMove = null;
             sprite.x = this.baseX; sprite.y = this.baseY;
             this._applyRig(null, 0);
-            if (boss && this.arena) { const p = this.arena.bodyPoint(this, 0); this.arena.dust(p.x, p.y, 12); this.arena.shake(8, 400); }
+            if (boss && this.arena) { const p = this.arena.bodyPoint(this, 0); this.arena.dust(p.x, p.y, 12); this.arena.shake(8, 400); if (typeof pfxBossLanding === 'function') pfxBossLanding(this); }
         });
     }
 
@@ -1539,7 +1612,11 @@ class CombatStage {
     // Persistent looks, drawn behind the fighter every frame they're on:
     // ULT ready (gold), an equipped unique item (its rarity color), an
     // enraged boss (red).
-    setUltReady(on) { this.auras.ult = on ? 0xffd24a : null; this.needsRender = true; }
+    setUltReady(on) {
+        // the moment it fills (not every UI refresh): the rune awakening (pfx.js)
+        if (on && this.auras.ult === null && typeof pfxRuneAwaken === 'function') pfxRuneAwaken(this);
+        this.auras.ult = on ? 0xffd24a : null; this.needsRender = true;
+    }
     setLegendary(color) { this.auras.legendary = color || null; this.needsRender = true; }
     setEnraged(on) { this.auras.enraged = !!on; this.needsRender = true; }
     setGroundGlow(color) { this.groundGlow = color; if (this.arena && this.shadow) this.arena._drawShadow(this); this.needsRender = true; }
@@ -1696,6 +1773,7 @@ class CombatStage {
         this.activeMove = null;
         this.dead = true;
         this._rigTween('death', 650, true);
+        if (typeof pfxDeath === 'function') pfxDeath(this); // poof / soul / blast (pfx.js)
         const foe = this.arena ? this.arena.opponentOf(this) : null;
         if (foe && !foe.dead) this._after(450, () => foe.playVictory());
         this._tween(650, t => {
@@ -1881,8 +1959,8 @@ function cgBossEnrageTransition(gridEl) {
 // second, class-based tint on the same shared board would fight that
 // signal instead of adding to it; the player's own portrait belongs to
 // them alone in every mode, so it's the right place for CLASS identity).
-const CLASS_GLOW_KEYS = ['warrior', 'berserker', 'rogue', 'archer', 'mage', 'necromancer', 'paladin'];
-const CLASS_GLOW_COLORS = { warrior: 0x95a5a6, berserker: 0xe74c3c, rogue: 0x9b59b6, archer: 0x27ae60, mage: 0x3498db, necromancer: 0x8e44ad, paladin: 0xf1c40f };
+const CLASS_GLOW_KEYS = ['warrior', 'berserker', 'rogue', 'archer', 'mage', 'necromancer', 'paladin', 'druid', 'stormcaller', 'alchemist'];
+const CLASS_GLOW_COLORS = { warrior: 0x95a5a6, berserker: 0xe74c3c, rogue: 0x9b59b6, archer: 0x27ae60, mage: 0x3498db, necromancer: 0x8e44ad, paladin: 0xf1c40f, druid: 0x6abf3a, stormcaller: 0x5fc8ff, alchemist: 0x9acf3a };
 function cgSetClassGlow(canvasId, classKey) {
     const el = document.getElementById(canvasId);
     if (!el) return;
@@ -1924,7 +2002,10 @@ function cgGearProc(item, label) {
     const at = CG_GEAR_FX_AT[vis.slot] || 'chest';
     ['player-sprite', 'pvp-my-sprite', 'coop-my-sprite'].forEach(id => {
         const el = document.getElementById(id);
-        if (el && el.offsetParent !== null) cgStageDo(id, 'playProc', at, color, label);
+        if (el && el.offsetParent !== null) {
+            cgStageDo(id, 'playProc', at, color, label);
+            if (cgEffectsEnabled() && typeof pfxGearProc === 'function') pfxGearProc(cgGetStage(id), item); // its signature (pfx.js)
+        }
     });
 }
 // A loot drop: a beam where the foe fell, in the visible mode's arena.
@@ -1934,7 +2015,8 @@ function cgLootBeam(rarityKey) {
     const color = parseInt(String(def.color).replace('#', ''), 16);
     const big = ['green', 'orange', 'red', 'teal'].indexOf(rarityKey) !== -1;
     const id = ['enemy-sprite', 'coop-enemy-sprite', 'pvp-opp-sprite'].find(i => { const el = document.getElementById(i); return el && el.offsetParent !== null; });
-    if (id) cgStageDo(id, 'playLootBeam', color, big);
+    // a chest and a beam in its color (pfx.js), the vector beam otherwise
+    if (id && !(cgEffectsEnabled() && typeof pfxLootBeam === 'function' && pfxLootBeam(cgGetStage(id), rarityKey))) cgStageDo(id, 'playLootBeam', color, big);
     if (typeof playSound === 'function' && big) playSound('victory');
 }
 

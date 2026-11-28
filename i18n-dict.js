@@ -75,12 +75,12 @@ const EN_DICT = {
 
     // game.js: class descriptions (CLASSES catalog)
     '<b>Tank:</b> +2 Bonus Zırh kazanır. Ult, Zırhına göre hasar verir.': '<b>Tank:</b> Gains +2 Bonus Armor. Ult deals damage based on your Armor.',
-    '<b>DPS:</b> +5 Kılıç / +15 Kafatası Hasarı, ama <b>%25 DAHA FAZLA HASAR</b> alır.': '<b>DPS:</b> +5 Sword / +15 Skull Damage, but takes <b>25% MORE DAMAGE</b>.',
+    '<b>DPS:</b> +5 Kılıç / +15 Kafatası Hasarı, ama <b>%15 DAHA FAZLA HASAR</b> alır.': '<b>DPS:</b> +5 Sword / +15 Skull Damage, but takes <b>15% MORE DAMAGE</b>.',
     '<b>Kombo:</b> Hızlı Enerji kazanır. Ult, <b>EKSTRA TUR</b> verir.': '<b>Combo:</b> Gains Energy fast. Ult grants an <b>EXTRA TURN</b>.',
     '<b>Delici:</b> <b>%20 Savuşturma</b>. Ult, Zırhı yok sayıp doğrudan can hasarı verir.': '<b>Marksman:</b> <b>20% Dodge</b>. Ult ignores Armor and deals direct HP damage.',
-    '<b>Ölçeklenme:</b> Ult her kullanımda <b>+10 Güç</b> kazanır.': '<b>Scaler:</b> Ult gains <b>+10 Power</b> every time it\'s used.',
+    '<b>Ölçeklenme:</b> +10 Enerji, +25 Ult Gücü. Ult her kullanımda <b>+10 Güç</b> kazanır.': '<b>Scaler:</b> +10 Energy, +25 Ult Power. Ult gains <b>+10 Power</b> every time it\'s used.',
     '<b>Can Emme:</b> +%3 Can Çalma, +8 Kafatası Hasarı. Ult hasar verir ve yarısını iyileştirir.': '<b>Lifesteal:</b> +3% Lifesteal, +8 Skull Damage. Ult deals damage and heals half of it back.',
-    '<b>Kalkan:</b> +3 Zırh, +3 İyileşme, <b>%15 DAHA AZ</b> hasar alır. Ult büyük iyileştirir, biraz hasar verir.': '<b>Shield:</b> +3 Armor, +3 Healing, takes <b>15% LESS</b> damage. Ult heals a lot, deals a bit of damage.',
+    '<b>Kalkan:</b> +3 Zırh, +2 İyileşme, <b>%10 DAHA AZ</b> hasar alır. Ult büyük iyileştirir, biraz hasar verir.': '<b>Shield:</b> +3 Armor, +2 Healing, takes <b>10% LESS</b> damage. Ult heals a lot, deals a bit of damage.',
 
     // game.js: mode select descriptions (renderModeButtons)
     'Tek başına canavar dalgalarına karşı savaş.': 'Fight alone against waves of monsters.',
@@ -855,4 +855,34 @@ const EN_DICT = {
     'Klanın kuruldu!': 'Your clan is founded!',
     'Yeni mesaj': 'New message',
     "Adını 30 günde bir ücretsiz değiştirebilirsin (Posta Kulesi'nden altınla da olur).": 'You can change your name for free once every 30 days (or for gold at the Post Tower).',
+    // === status.js (v1.47) ===
+    'Yanma': 'Burning', 'Zehir': 'Poison', 'Kanama': 'Bleeding', 'Sersemleme': 'Stun', 'Zayıflık': 'Weakness',
+    '{icon} Düşman: {name} ({n} tur)': '{icon} Enemy: {name} ({n} turns)',
+    '{icon} Sen: {name} ({n} tur)': '{icon} You: {name} ({n} turns)',
+    'Durum etkileri: -{n} can': 'Status effects: -{n} HP',
+    'Düşmana durum etkileri: -{n} can': 'Status effects on the enemy: -{n} HP',
+    '💫 Düşman sersemledi, turunu kaçırdı!': '💫 The enemy is stunned and loses its turn!',
+    // === the druid (v1.48) ===
+    '<b>Doğa:</b> +3 İyileşme, +2 Zırh. Ult hasar verir, iyileştirir ve düşmanı <b>ZEHİRLER</b>.': '<b>Nature:</b> +3 Healing, +2 Armor. Ult deals damage, heals and <b>POISONS</b> the enemy.',
+    'ULT: Wrath of Nature {dmg} hasar verdi, {heal} iyileştirdi!': 'ULT: Wrath of Nature dealt {dmg} damage and healed {heal}!',
+    '💫 Sersemledin, bu turu kaçırdın!': "💫 You're stunned and lose this turn!",
+    // === the stormcaller and the alchemist (v1.52) ===
+    "<b>Fırtına:</b> +6 Enerji, +2 Kılıç. Ult hasar verir, ultun <b>%30'unu geri doldurur</b> ve düşmanı sersemletir.": '<b>Storm:</b> +6 Energy, +2 Sword. Ult deals damage, <b>refills 30% of the ult</b> and stuns the enemy.',
+    'ULT: Tempest {dmg} hasar verdi, ult %30 doldu!': 'ULT: Tempest dealt {dmg} damage, the ult refilled 30%!',
+    '<b>Simya:</b> +8 Kafatası Hasarı, +2 İyileşme. Ult hasar verir, biraz iyileştirir, düşmanı <b>ZEHİRLER</b> ve <b>ZAYIFLATIR</b>.': '<b>Alchemy:</b> +8 Skull Damage, +2 Healing. Ult deals damage, heals a little, <b>POISONS</b> and <b>WEAKENS</b> the enemy.',
+    'ULT: Grand Concoction {dmg} hasar verdi, {heal} iyileştirdi!': 'ULT: Grand Concoction dealt {dmg} damage and healed {heal}!',
+    // spell schools prototype (spells.js)
+    'Donma': 'Frozen', 'Yavaşlama': 'Slowed',
+    '❄️ Düşman dondu, turunu kaçırdı!': '❄️ The enemy is frozen and loses its turn!',
+    'Ateş': 'Fire', 'Buz': 'Frost', 'Arkan': 'Arcane',
+    'Kafatası %25 yakar · yanan düşmana kılıç +%20': 'Skulls burn 25% of the time · +20% sword damage on a burning enemy',
+    'Kılıç %20 yavaşlatır · yavaş/donmuş düşmana kılıç +%20': 'Swords slow 20% of the time · +20% sword damage on a slowed/frozen enemy',
+    'Enerji eşleşmesi +5 mana · her 3. büyü bedava': 'Energy matches +5 mana · every 3rd spell is free',
+    'Ateş Topu': 'Fireball', 'Kıvılcım': 'Spark', 'Alev Duvarı': 'Flame Wall', 'Ateş Yağmuru': 'Fire Rain',
+    'Buz Mızrağı': 'Ice Lance', 'Dondur': 'Freeze', 'Buz Zırhı': 'Ice Armor', 'Tipi': 'Blizzard',
+    'Arkan Füzeler': 'Arcane Missiles', 'Mana Kalkanı': 'Mana Shield', 'Zaman Bükme': 'Time Warp', 'Arkan Patlama': 'Arcane Burst',
+    '🧱 Alev Duvarı saldırıyı kırdı!': '🧱 The Flame Wall broke the attack!',
+    '🌀 Mana Kalkanı {n} hasarı emdi': '🌀 The Mana Shield absorbed {n} damage',
+    '✨ Büyü: {name}': '✨ Spell: {name}',
+    '(bedava)': '(free)', 'tümü': 'all',
 };

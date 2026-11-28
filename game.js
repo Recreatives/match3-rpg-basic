@@ -96,9 +96,24 @@ function minionTypeForLevel(lvl) {
 }
 let currentMinionType = 'normal';
 let swiftBonusUsed = false; // one extra move per enemy turn, not per match
+// Solo difficulty in one place (tests/balance.html tunes these live, see
+// docs/BALANCE-R0.md for how they were chosen).
+const BALANCE = {
+    enemyHpBase: 140,       // a floor-1 monster's HP (was 50: fights lasted 2-4 turns)
+    enemyHpPerLevel: 12,    // + per floor
+    bossHpMult: 1.2,        // a boss floor's HP on top
+    enemyPower: 0.55,       // every enemy tile's power (x the base numbers below) - longer
+                            // fights, so each hit is softer
+    enemyStatGrowth: 0.12,  // enemy tile power + per floor (x of floor 1)
+    bossStatMult: 1.0,      // a boss hits like a monster of its floor - its edge is its AI
+    enrageMult: 1.15,       // ... and this much harder below half HP
+    bossCareless: 0.6,      // share of a boss's turns played like a monster's (which errs 30%) -
+                            // a boss that always found the best move chained extra turns at will
+};
 function getEnemyStatsForLevel(lvl, isBoss) {
-    let scale = 1 + (lvl - 1) * 0.15;
-    if (isBoss) scale *= 1.3;
+    let scale = 1 + (lvl - 1) * BALANCE.enemyStatGrowth;
+    if (isBoss) scale *= BALANCE.bossStatMult;
+    scale *= BALANCE.enemyPower;
     return {
         sword: Math.round(4 * scale),
         heart: Math.round(3 * scale),
@@ -194,18 +209,20 @@ const CLASSES = {
             let dmg = TILE_STATS.ult_dmg + ctx.getSelfArmor();
             ctx.dealDamageToOpponent(dmg);
             ctx.log(tf('ULT: Shield Slam {dmg} hasar verdi!', { dmg }), "log-hit");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('stun', 1); // status.js (solo)
         }
     },
     BERSERKER: {
         name: "Berserker", emoji: "🪓",
-        desc: "<b>DPS:</b> +5 Kılıç / +15 Kafatası Hasarı, ama <b>%25 DAHA FAZLA HASAR</b> alır.",
+        desc: "<b>DPS:</b> +5 Kılıç / +15 Kafatası Hasarı, ama <b>%15 DAHA FAZLA HASAR</b> alır.",
         passive: (stats) => { stats.sword += 5; stats.skull_dmg += 15; },
-        dodgeChance: 0, incomingDmgMult: 1.25,
+        dodgeChance: 0, incomingDmgMult: 1.15,
         ultName: "BLOOD LUST",
         ultEffect: (ctx) => {
             ctx.dealDirectDamageToSelf(10);
             ctx.dealDamageToOpponent(TILE_STATS.ult_dmg * 2);
             ctx.log(t('ULT: Blood Lust çift hasar verdi!'), "log-crit");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('bleed', 3);
         }
     },
     ROGUE: {
@@ -218,6 +235,7 @@ const CLASSES = {
             ctx.dealDamageToOpponent(TILE_STATS.ult_dmg);
             ctx.grantExtraTurn();
             ctx.log(t('ULT: Assassinate! Ekstra Tur!'), "log-match");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('poison', 4);
         }
     },
     ARCHER: {
@@ -230,18 +248,20 @@ const CLASSES = {
             let pierceDmg = TILE_STATS.ult_dmg + (TILE_STATS.sword * 2);
             ctx.dealDirectDamageToOpponent(pierceDmg);
             ctx.log(tf('ULT: Piercing Shot zırhı yok saydı! -{pierceDmg} Can', { pierceDmg }), "log-crit");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('bleed', 3);
         }
     },
     MAGE: {
         name: "Mage", emoji: "🧙",
-        desc: "<b>Ölçeklenme:</b> Ult her kullanımda <b>+10 Güç</b> kazanır.",
-        passive: (stats) => { stats.energy += 10; stats.sword -= 2; },
-        dodgeChance: 0, incomingDmgMult: 1.0,
+        desc: "<b>Ölçeklenme:</b> +10 Enerji, +25 Ult Gücü. Ult her kullanımda <b>+10 Güç</b> kazanır.",
+        passive: (stats) => { stats.energy += 10; stats.ult_dmg += 25; },
+        dodgeChance: 0.05, incomingDmgMult: 1.0,
         ultName: "ARCANE BLAST",
         ultEffect: (ctx) => {
             ctx.dealDamageToOpponent(TILE_STATS.ult_dmg);
             TILE_STATS.ult_dmg += 10;
             ctx.log(tf("ULT: Güç {val}'e yükseldi!", { val: TILE_STATS.ult_dmg }), "log-match");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('burn', 4);
         }
     },
     NECROMANCER: {
@@ -256,20 +276,69 @@ const CLASSES = {
             ctx.dealDamageToOpponent(dmg);
             ctx.healSelf(heal);
             ctx.log(tf('ULT: Soul Siphon {dmg} hasar verdi, {heal} iyileştirdi!', { dmg, heal }), "log-crit");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('poison', 4);
         }
     },
     PALADIN: {
         name: "Paladin", emoji: "⚜️",
-        desc: "<b>Kalkan:</b> +3 Zırh, +3 İyileşme, <b>%15 DAHA AZ</b> hasar alır. Ult büyük iyileştirir, biraz hasar verir.",
-        passive: (stats) => { stats.shield += 3; stats.heart += 3; },
-        dodgeChance: 0, incomingDmgMult: 0.85,
+        desc: "<b>Kalkan:</b> +3 Zırh, +2 İyileşme, <b>%10 DAHA AZ</b> hasar alır. Ult büyük iyileştirir, biraz hasar verir.",
+        passive: (stats) => { stats.shield += 3; stats.heart += 2; },
+        dodgeChance: 0, incomingDmgMult: 0.9,
         ultName: "DIVINE JUDGEMENT",
         ultEffect: (ctx) => {
-            let heal = Math.floor(TILE_STATS.heart * 4);
+            let heal = Math.floor(TILE_STATS.heart * 3);
             let dmg = Math.floor(TILE_STATS.ult_dmg * 0.6);
             ctx.healSelf(heal);
             ctx.dealDamageToOpponent(dmg);
             ctx.log(tf('ULT: Divine Judgement {heal} iyileştirdi, {dmg} hasar verdi!', { heal, dmg }), "log-heal");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('weaken', 2);
+        }
+    },
+    // Effects roadmap Faz 7 - the first new class: nature, healing, poison
+    DRUID: {
+        name: "Druid", emoji: "🌿",
+        desc: "<b>Doğa:</b> +3 İyileşme, +2 Zırh. Ult hasar verir, iyileştirir ve düşmanı <b>ZEHİRLER</b>.",
+        passive: (stats) => { stats.heart += 3; stats.shield += 2; },
+        dodgeChance: 0.05, incomingDmgMult: 1.0,
+        ultName: "WRATH OF NATURE",
+        ultEffect: (ctx) => {
+            let dmg = Math.floor(TILE_STATS.ult_dmg * 0.8);
+            let heal = Math.floor(TILE_STATS.heart * 1.2);
+            ctx.dealDamageToOpponent(dmg);
+            ctx.healSelf(heal);
+            ctx.log(tf('ULT: Wrath of Nature {dmg} hasar verdi, {heal} iyileştirdi!', { dmg, heal }), "log-heal");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('poison', 3);
+        }
+    },
+    // the storm: fast energy, chained lightning, an ult that charges the next one
+    STORMCALLER: {
+        name: "Stormcaller", emoji: "⚡",
+        desc: "<b>Fırtına:</b> +6 Enerji, +2 Kılıç. Ult hasar verir, ultun <b>%30'unu geri doldurur</b> ve düşmanı sersemletir.",
+        passive: (stats) => { stats.energy += 6; stats.sword += 2; },
+        dodgeChance: 0.05, incomingDmgMult: 1.0,
+        ultName: "TEMPEST",
+        ultEffect: (ctx) => {
+            let dmg = TILE_STATS.ult_dmg;
+            ctx.dealDamageToOpponent(dmg);
+            ctx.addEnergy(30);
+            ctx.log(tf('ULT: Tempest {dmg} hasar verdi, ult %30 doldu!', { dmg }), "log-crit");
+            if (ctx.applyStatusToOpponent) ctx.applyStatusToOpponent('stun', 1);
+        }
+    },
+    // bombs, acid and tonics: skull damage, a little healing, poison + weakness
+    ALCHEMIST: {
+        name: "Alchemist", emoji: "⚗️",
+        desc: "<b>Simya:</b> +8 Kafatası Hasarı, +2 İyileşme. Ult hasar verir, biraz iyileştirir, düşmanı <b>ZEHİRLER</b> ve <b>ZAYIFLATIR</b>.",
+        passive: (stats) => { stats.skull_dmg += 8; stats.heart += 2; },
+        dodgeChance: 0.05, incomingDmgMult: 1.0,
+        ultName: "GRAND CONCOCTION",
+        ultEffect: (ctx) => {
+            let dmg = TILE_STATS.ult_dmg;
+            let heal = Math.floor(TILE_STATS.heart * 1.5);
+            ctx.dealDamageToOpponent(dmg);
+            ctx.healSelf(heal);
+            ctx.log(tf('ULT: Grand Concoction {dmg} hasar verdi, {heal} iyileştirdi!', { dmg, heal }), "log-crit");
+            if (ctx.applyStatusToOpponent) { ctx.applyStatusToOpponent('poison', 3); ctx.applyStatusToOpponent('weaken', 2); }
         }
     }
 };
@@ -302,6 +371,8 @@ function makeSinglePlayerCombatContext() {
         addArmor(amount) { playerArmor += amount; },
         addEnergy(amount) { ultCharge = Math.min(ultCharge + amount, 100); },
         grantExtraTurn() { extraTurnTriggered = true; },
+        // status.js - only the solo context has it; the class ults check for it
+        applyStatusToOpponent(key, turns) { if (typeof statusApply === 'function') statusApply('enemy', key, turns); },
         log(msg, cls) { log(msg, cls); }
     };
 }
@@ -458,6 +529,8 @@ function resetGame() {
 
 function startLevel() {
     currentState = STATE.PLAYING;
+    if (typeof statusClear === 'function') statusClear(); // a new fight starts clean (status.js)
+    if (typeof spellRefresh === 'function') spellRefresh(); // spell school + empty mana (spells.js)
     if (typeof socialTouch === 'function') socialTouch('dungeon:' + Math.min(999, level));
     overlay.classList.remove('visible');
     rewardArea.style.display = 'none';
@@ -466,10 +539,10 @@ function startLevel() {
     enemySprite.classList.remove('dying');
     enemySprite.classList.add('enemy-display');
 
-    maxEnemyHP = 50 + ((level - 1) * 20);
+    let isBoss = (level % 5 === 0);
+    maxEnemyHP = Math.round((BALANCE.enemyHpBase + (level - 1) * BALANCE.enemyHpPerLevel) * (isBoss ? BALANCE.bossHpMult : 1));
     enemyHP = maxEnemyHP;
 
-    let isBoss = (level % 5 === 0);
     currentMinionType = minionTypeForLevel(level);
     swiftBonusUsed = false;
     bossEnraged = false;
@@ -1231,8 +1304,11 @@ function applyRPGEffects(type, multiplier) {
         if (stage) stage.playClassMotion(selectedClass.name.toLowerCase(), type, multiplier, soloBoard.cascadeDepth);
     }
 
+    // spell schools (spells.js, prototype): mana and the school's tile rule
+    let spellBonus = (isPlayerTurn && typeof spellOnPlayerMatch === 'function') ? spellOnPlayerMatch(type, multiplier) : 0;
+
     if (type === 'sword') {
-        let baseVal = Math.floor(stats.sword * multiplier);
+        let baseVal = Math.floor(stats.sword * multiplier * (1 + spellBonus));
         inflictDamage(target, baseVal);
         soloPlayHitReaction(target, 'sword');
         soloCombatText(target, '-' + baseVal, 'dmg');
@@ -1304,6 +1380,11 @@ function applyRPGEffects(type, multiplier) {
         if (recoil > 0) soloCombatText(self, '-' + recoil, 'self');
         log(tf('Kafatası! Hasar: {dmg} / Kendine: {recoil}', { dmg: dmgToOpponent, recoil }), 'log-crit');
         if (!isPlayerTurn) drainPlayerUltIfNeeded();
+        // the soul-drainer's skulls poison, an enraged boss's burn (status.js)
+        if (!isPlayerTurn && typeof statusApply === 'function') {
+            if (currentMinionType === 'drain') statusApply('player', 'poison', 2);
+            if (bossEnraged) statusApply('player', 'burn', 2);
+        }
         // G3 - a monster's own landed hit gets a visible lunge.
         if (!isPlayerTurn && typeof cgStageDo === 'function') cgStageDo('enemy-sprite', 'playAttack', multiplier);
         if (typeof playSound === 'function') playSound('crit');
@@ -1332,13 +1413,12 @@ function drainPlayerUltIfNeeded() {
 // gets its own single enrage.
 let bossEnraged = false;
 const BOSS_ENRAGE_HP_PCT = 0.5;
-const BOSS_ENRAGE_STAT_MULT = 1.3;
 function checkBossEnrage() {
     if (level % 5 !== 0 || bossEnraged) return;
     if (enemyHP > 0 && enemyHP <= maxEnemyHP * BOSS_ENRAGE_HP_PCT) {
         bossEnraged = true;
-        ENEMY_TILE_STATS.sword = Math.round(ENEMY_TILE_STATS.sword * BOSS_ENRAGE_STAT_MULT);
-        ENEMY_TILE_STATS.skull_dmg = Math.round(ENEMY_TILE_STATS.skull_dmg * BOSS_ENRAGE_STAT_MULT);
+        ENEMY_TILE_STATS.sword = Math.round(ENEMY_TILE_STATS.sword * BALANCE.enrageMult);
+        ENEMY_TILE_STATS.skull_dmg = Math.round(ENEMY_TILE_STATS.skull_dmg * BALANCE.enrageMult);
         enemySprite.classList.add('enraged');
         if (typeof cgStageDo === 'function') cgStageDo('enemy-sprite', 'setEnraged', true);
         log(t('⚠️ BOSS ENRAGED! Saldırıları %30 daha güçlü!'), 'log-crit');
@@ -1367,6 +1447,10 @@ function applyDefensiveTraits(amount) {
 }
 
 function inflictDamage(targetStr, amount) {
+    // a weakened enemy hits for less (status.js)
+    if (targetStr === 'player' && !isPlayerTurn && typeof statusOutgoingMult === 'function') amount = Math.floor(amount * statusOutgoingMult('enemy'));
+    // a school's defensive spell (spells.js): flame wall, mana shield
+    if (targetStr === 'player' && !isPlayerTurn && typeof spellIncoming === 'function') amount = spellIncoming(amount);
     if (targetStr === 'player') {
         let afterDefense = applyDefensiveTraits(amount);
         if (afterDefense === null) {
@@ -1438,6 +1522,20 @@ function endTurnLogic() {
         // derives the ULT button's disabled state from it - the other order
         // left a 100% ult unpressable until something else refreshed the UI.
         if (isPlayerTurn) isProcessing = false;
+        // status effects (status.js) at the start of whoever's turn it is now:
+        // damage over time can end the fight, a stunned enemy loses its turn
+        if (typeof statusTick === 'function') {
+            const tick = statusTick(isPlayerTurn ? 'player' : 'enemy');
+            if (playerHP <= 0 || enemyHP <= 0) { updateUI(); checkWinCondition(); return; }
+            if (!isPlayerTurn && tick.skip) {
+                log(tick.frozen ? t('❄️ Düşman dondu, turunu kaçırdı!') : t('💫 Düşman sersemledi, turunu kaçırdı!'), 'log-match');
+                isPlayerTurn = true;
+                isProcessing = false;
+                statusTick('player');
+                if (playerHP <= 0) { updateUI(); checkWinCondition(); return; }
+            }
+        }
+        if (isPlayerTurn && typeof spellPlayerTurnStart === 'function') spellPlayerTurnStart();
         updateTurnBanner();
         updateUI();
         if (!isPlayerTurn) {
@@ -1464,7 +1562,7 @@ function updateTurnBanner() {
 function enemyPlayTurn() {
     if (currentState !== STATE.PLAYING || enemyHP <= 0) return;
     let isBoss = (level % 5 === 0);
-    let move = isBoss ? findBestMove() : findMinionMove();
+    let move = (isBoss && Math.random() >= BALANCE.bossCareless) ? findBestMove() : findMinionMove();
 
     if (move) {
         let t1 = tiles[move.index];
@@ -1588,17 +1686,20 @@ function useUltimate() {
 
         // 2. Apply Effect
         let ultCtx = makeSinglePlayerCombatContext();
-        selectedClass.ultEffect(ultCtx);
+        // emptied BEFORE the effect: an ult may refill part of itself (stormcaller)
         ultCharge = 0;
+        // a spell school (spells.js) brings its own ult, visual included
+        const schoolUlt = typeof spellUltOverride === 'function' && spellUltOverride(ultCtx);
+        if (!schoolUlt) selectedClass.ultEffect(ultCtx);
 
         if (typeof triggerPassiveHook === 'function') triggerPassiveHook('ultimate', ultCtx, {});
 
         // 3. Visuals
-        if (typeof cgGetStage === 'function') {
+        if (!schoolUlt && typeof cgGetStage === 'function') {
             let stage = cgGetStage('player-sprite');
             if (stage) stage.playUlt(selectedClass.name.toLowerCase());
         }
-        log(tf('ULTİMATE! {name} kullanıldı!', { name: selectedClass.ultName }), "log-hit");
+        log(tf('ULTİMATE! {name} kullanıldı!', { name: typeof spellUltName === 'function' ? spellUltName() : selectedClass.ultName }), "log-hit");
         if (typeof playSound === 'function') playSound('ult');
         if (typeof claimDailyQuest === 'function') claimDailyQuest('use_ultimate');
         updateUI(); // Disables button immediately
@@ -1653,7 +1754,8 @@ function updateUI() {
     ultBtn.disabled = ultCharge < 100 || !isPlayerTurn || isProcessing;
     // Re-derived every refresh: the static data-i18n-en text would otherwise
     // replace the class's ult name on a language switch.
-    if (selectedClass) document.getElementById('ult-btn-label').innerText = tf('{name} KULLAN (%100)', { name: selectedClass.ultName });
+    if (selectedClass) document.getElementById('ult-btn-label').innerText = tf('{name} KULLAN (%100)', { name: typeof spellUltName === 'function' ? spellUltName() : selectedClass.ultName });
+    if (typeof spellRender === 'function') spellRender();
     if (typeof cgStageDo === 'function') cgStageDo('player-sprite', 'setUltReady', ultCharge >= 100);
     document.getElementById('ult-text').innerText = `${Math.floor(ultCharge)}%`;
     // Stat readout (own + enemy) lives in the hover tooltip now (see
