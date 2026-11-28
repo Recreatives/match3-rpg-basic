@@ -169,7 +169,7 @@ describe('Solo board resolution (live board, fake clock)', { isolate: 'each' }, 
         w.g('checkForMatches(false)');
         await w.settle(10000);
         expect(ends).toBe(1);
-    });
+    }, { timeout: 45000 }); // the landing waits make a move slower: >15s on a slow CI runner
 
     it('an invalid swap reverts and does not end the turn', async function (ctx) {
         var w = ctx.world, b = noMatchBoard();
