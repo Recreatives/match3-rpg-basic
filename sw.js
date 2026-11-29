@@ -10,11 +10,12 @@
 // user, which is a much worse outcome than "no offline support." Network-
 // first means the cache is only ever a fallback for when the network
 // request itself fails, never a substitute for a working one.
-const CACHE_NAME = 'pixel-dungeon-v1.58';
+const CACHE_NAME = 'pixel-dungeon-v1.59';
 const APP_SHELL = [
     './',
     './index.html',
     './style.css',
+    './theme.css',
     './manifest.json',
     './graphics.js',
     './arena.js',
@@ -31,6 +32,8 @@ const APP_SHELL = [
     './hero.js',
     './characters.js',
     './inventory.js',
+    './scenery.js',
+    './menu.js',
     './town.js',
     './auction.js',
     './achievements.js',

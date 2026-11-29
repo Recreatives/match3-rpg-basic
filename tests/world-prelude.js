@@ -55,6 +55,7 @@
     // Every world fetching and decoding the class/monster sheets made the CI
     // runner slow enough for auto-quality to switch effects off mid-test.
     window.PFX_NO_PRELOAD = !cfg.pfxPreload;
+    window.SCENERY_OFF = !cfg.scenery; // painted backdrops (scenery.js): only in worlds that ask
 
     window.__testErrors = [];
     window.addEventListener('error', function (e) {

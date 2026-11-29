@@ -406,6 +406,7 @@ const tileTypes = [
 // The start screen: the player's characters when the server has them
 // (characters.js), otherwise (offline / still loading) a plain class pick.
 function renderClassButtons() {
+    if (typeof menuShow === 'function') menuShow(); // the main menu (menu.js) holds the list
     if (typeof charactersLoaded !== 'undefined' && charactersLoaded && typeof renderCharacterSelect === 'function') {
         renderCharacterSelect();
         return;
@@ -423,10 +424,12 @@ function renderClassButtons() {
         btn.onclick = () => pickClass(c);
         container.appendChild(btn);
     });
+    if (typeof menuRefresh === 'function') menuRefresh();
 }
 
 // Starts playing as a class (the active character's, or a plain pick).
 function pickClass(c) {
+    if (typeof menuHide === 'function') menuHide();
     selectedClass = c;
     if (typeof trackEvent === 'function') trackEvent('class_selected', { class: c.name.toLowerCase() });
     // getElementById, not querySelector('.stat-box div:first-child') -
@@ -528,6 +531,7 @@ function resetGame() {
 }
 
 function startLevel() {
+    if (typeof menuHide === 'function') menuHide();
     currentState = STATE.PLAYING;
     if (typeof statusClear === 'function') statusClear(); // a new fight starts clean (status.js)
     if (typeof spellRefresh === 'function') spellRefresh(); // spell school + empty mana (spells.js)
@@ -2073,6 +2077,7 @@ function bootGame() {
     let gate = document.getElementById('auth-gate');
     if (gate) {
         gate.style.display = 'flex';
+        if (typeof sceneryMount === 'function') { sceneryMount(gate, 'title'); sceneryEmbers(gate, 16); }
         if (typeof renderGateCaptcha === 'function') renderGateCaptcha();
     } else {
         bootGame();

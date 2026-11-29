@@ -496,6 +496,7 @@ function pvpStartMatch() {
 
     document.getElementById('pvp-setup').style.display = 'none';
     document.getElementById('pvp-battle').style.display = 'block';
+    if (typeof sceneryMount === 'function') sceneryMount(document.getElementById('pvp-arena'), 'ember');
     pvpLastBroadcastTier = null; // fresh match, fresh dedup - re-sends SAĞLAM even on a rematch
     pvpApplyOpponentStatus(sbHealthTier(100));
 

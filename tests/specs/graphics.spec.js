@@ -104,10 +104,14 @@ describe('Portrait renderer (shared WebGL)', { isolate: 'each' }, function () {
         var stage = w.g("cgGetStage('player-sprite')");
         await awaitInWorld(w, stage.setPortrait(w.g('CHARACTER_SPRITES.warrior')));
         await pumpFrames(w, 200);
-        var before = stage.renderCount;
+        // counted against the frames this machine really pumped, not a fixed
+        // number (a slow CI runner managed exactly 10 in 500ms)
+        var before = stage.renderCount, frames0 = w.g('cgShared.stats.frames');
         stage.playUlt('warrior');
         await pumpFrames(w, 500);
-        expect(stage.renderCount - before, 'renders during the ult').toBeGreaterThan(10);
+        var frames = w.g('cgShared.stats.frames') - frames0;
+        expect(frames, 'frames were pumped').toBeGreaterThan(2);
+        expect(stage.renderCount - before, 'renders during the ult (' + frames + ' frames)').toBeGreaterThan(frames * 0.8);
         await pumpFrames(w, 1400); // ult burst ~1.2s + layer stagger
         expect(stage.activeTweens).toBe(0);
         expect(stage.effectLayer.children.length, 'burst sprites cleaned up').toBe(0);

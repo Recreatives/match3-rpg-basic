@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahne önizleme</title>
+<!-- Dev tool: every painted scene (scenery.js) at its real shapes, with the
+     time each one took. Serve the repo root, open /tools/scenery-preview.html
+     (?only=title shows one scene filling the window). -->
+<style>
+  body { margin: 0; background: #111; color: #ccc; font: 12px system-ui; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; }
+  canvas { display: block; }
+</style></head><body><div class="row" id="row"></div>
+<script>document.write('<script src="scenery.js?t=' + Date.now() + '"><\/script>');</script>
+<script>
+const only = new URLSearchParams(location.search).get('only'), row = document.getElementById('row');
+function add(kind, w, h) {
+  const box = document.createElement('div'), cv = document.createElement('canvas'), cap = document.createElement('div');
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const t0 = performance.now();
+  sceneryPaint(cv, kind, w, h);
+  cap.textContent = kind + ' ' + w + 'x' + h + ' · ' + Math.round(performance.now() - t0) + ' ms';
+  box.append(cv, cap);
+  row.appendChild(box);
+}
+if (only) { row.style.padding = 0; add(only, innerWidth, only === 'town-wide' ? innerWidth / 2 : innerHeight); }
+else [['title', 720, 405], ['title', 225, 487], ['crypt', 515, 365], ['moss', 515, 365], ['ember', 515, 365], ['abyss', 515, 365], ['crypt', 365, 200], ['town-wide', 900, 450], ['town-tall', 360, 558]].forEach(a => add(...a));
+</script></body></html>

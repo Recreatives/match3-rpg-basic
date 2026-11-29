@@ -54,6 +54,7 @@ function charShowServerDown() {
     b.textContent = t('Tekrar dene');
     b.onclick = () => location.reload();
     sel.append(p, b);
+    if (typeof menuShow === 'function') menuShow();
 }
 
 async function fetchCharacters() {
@@ -295,7 +296,7 @@ function charPortraitImg(cls, look, items, cssClass) {
         try {
             // painting a hero is the costly part - the inventory redraws its
             // figure on every tap, so each look is painted once
-            const bust = cssClass !== 'char-preview-img' && cssClass !== 'inv-figure-img' && cssClass !== 'inv-tryon-img';
+            const bust = cssClass !== 'char-preview-img' && cssClass !== 'inv-figure-img' && cssClass !== 'inv-tryon-img' && cssClass !== 'menu-hero-img';
             const spec = heroSpecFor(cls, look, items || []);
             const key = (bust ? 'b|' : 'f|') + JSON.stringify(spec);
             let src = CHAR_PORTRAIT_CACHE.get(key);
@@ -366,6 +367,7 @@ function renderCharacterSelect() {
         del.onclick = ev => { ev.stopPropagation(); charConfirmDelete(c); };
         card.appendChild(del);
         card.onclick = () => charPlay(c);
+        if (typeof menuPreview === 'function') card.onmouseenter = card.onfocus = () => menuPreview(c);
         list.appendChild(card);
     });
     container.appendChild(list);
@@ -378,6 +380,7 @@ function renderCharacterSelect() {
         add.onclick = () => openCharacterCreator();
         container.appendChild(add);
     }
+    if (typeof menuRefresh === 'function') menuRefresh();
 }
 
 async function charPlay(c) {

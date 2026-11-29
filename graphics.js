@@ -2243,7 +2243,12 @@ function cgProjectile(fromEl, toEl, tileType) {
 const CG_FLOOR_THEMES = ['crypt', 'moss', 'ember', 'abyss'];
 function cgSetSceneTier(el, level) {
     if (!el) return;
-    el.dataset.floor = CG_FLOOR_THEMES[Math.floor(Math.max(0, level - 1) / 5) % CG_FLOOR_THEMES.length];
+    const theme = CG_FLOOR_THEMES[Math.floor(Math.max(0, level - 1) / 5) % CG_FLOOR_THEMES.length];
+    el.dataset.floor = theme;
+    // the painted place behind the fighters (scenery.js); the CSS gradients
+    // above stay underneath as the fallback
+    const arena = el.classList.contains('arena') ? el : document.getElementById(el.id === 'coop-battle' ? 'coop-arena' : '');
+    if (arena && typeof sceneryMount === 'function') sceneryMount(arena, theme);
 }
 
 // Plays a portrait method if that stage exists - keeps the mode files' call

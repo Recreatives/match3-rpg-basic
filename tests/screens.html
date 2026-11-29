@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekranlar</title>
+<!-- Dev tool: one real game screen filling this page, with no login (a test
+     world on real time, tests/harness.js + the Supabase stub). For looking at
+     a design at any window size. Serve the repo root, open
+     /tests/screens.html?screen=login|select|create|town|fight|boss|pvp|coop
+     or ?screen=town&open=shop-modal for a window over the town.
+     Other params: cls=MAGE  level=3  lang=en  okul=ates -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #world-host, #world-host iframe { position: fixed; inset: 0; width: 100% !important; height: 100% !important; border: 0; display: block; }
+</style>
+</head>
+<body>
+<script>['harness.js', 'helpers.js'].forEach(f => document.write('<script src="' + f + '?' + Date.now() + '"><\/script>'));</script>
+<script>
+(async function () {
+    const P = new URLSearchParams(location.search), screen = P.get('screen') || 'town';
+    const world = window.world = await createWorld({
+        fakeTimers: false,
+        scenery: true,
+        viewport: { width: innerWidth, height: innerHeight },
+        noSession: screen === 'login',
+        noCharacter: screen === 'create',
+    });
+    world.win.PFX_NO_PRELOAD = false;
+    world.g("cgQualitySource = 'manual'; cgLowGraphics = false; cgApplyLowGraphicsState()");
+    if (P.get('lang')) world.g('setLanguage(' + JSON.stringify(P.get('lang')) + ')');
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    await wait(1200);
+    if (screen === 'town') world.g('showTown()');
+    if (P.get('open')) world.g('toggleModal(' + JSON.stringify(P.get('open')) + ')');
+    if (screen === 'pvp' || screen === 'coop') {
+        world.g("menuHide(); selectedClass = CLASSES.WARRIOR; toggleModal('" + screen + "-modal')");
+        await wait(400);
+        world.$(screen + '-setup').style.display = 'none';
+        world.$(screen + '-battle').style.display = 'block';
+        world.g(screen === 'pvp' ? "sceneryMount(document.getElementById('pvp-arena'), 'ember')" : "cgSetSceneTier(document.getElementById('coop-battle'), 1)");
+    }
+    if (screen === 'fight' || screen === 'boss') {
+        world.g('selectedClass = CLASSES[' + JSON.stringify(P.get('cls') || 'WARRIOR') + ']');
+        world.g("if (typeof hideTown === 'function') hideTown()");
+        world.g('rebuildTileStats(); resetGame(); level = ' + (screen === 'boss' ? 5 : +(P.get('level') || 1)));
+        if (P.get('okul')) world.g('spellForced = ' + JSON.stringify(P.get('okul')));
+        world.g('refreshMyAvatar && refreshMyAvatar(true); startLevel()');
+    }
+    window.__READY__ = true;
+})();
+</script>
+</body>
+</html>

@@ -885,4 +885,8 @@ const EN_DICT = {
     '🌀 Mana Kalkanı {n} hasarı emdi': '🌀 The Mana Shield absorbed {n} damage',
     '✨ Büyü: {name}': '✨ Spell: {name}',
     '(bedava)': '(free)', 'tümü': 'all',
+    // main menu (menu.js)
+    'Kahramanı hazırla': 'Set up this hero',
+    '{name} ile oyna': 'Play as {name}',
+    'Yardım': 'Help',
 };

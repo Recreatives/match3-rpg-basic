@@ -148,6 +148,7 @@
             noCharacter: opts.noCharacter,
             serverDown: opts.serverDown,
             noHandle: opts.noHandle,
+            scenery: opts.scenery,
             epoch: opts.epoch || Date.UTC(2026, 0, 1, 12, 0, 0)
         };
         var html = rewriteIndexHtml(await readSource('index.html'), id, opts);

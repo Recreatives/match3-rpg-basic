@@ -17,14 +17,14 @@
 </head>
 <body>
 <div id="out">Hazırlanıyor…</div>
-<script src="harness.js"></script>
+<script>document.write('<script src="harness.js?' + Date.now() + '"><\/script>');</script>
 <script src="helpers.js"></script>
 <script>
 (async function () {
     const P = new URLSearchParams(location.search);
     const W = +(P.get('w') || 1280), H = +(P.get('h') || 720);
     const out = document.getElementById('out');
-    const world = await createWorld({ fakeTimers: false, viewport: { width: W, height: H } });
+    const world = await createWorld({ fakeTimers: false, scenery: P.get('scenery') !== '0', viewport: { width: W, height: H } });
     document.getElementById('world-host').style.position = 'relative';
     document.getElementById('world-host').style.left = '0';
     const win = world.win;

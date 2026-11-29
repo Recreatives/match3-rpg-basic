@@ -547,17 +547,19 @@ function pfxAmbientTick() {
         if (set.fl) { box.addChild(pfxMesh(PFX_AMB.name, set.fl, 1, 'add', 0.9)); box.addChild(pfxMesh(PFX_AMB.name, set.fl, 0, 'add', 1)); }
         PFX_AMB.box = box; PFX_AMB.meshes = box.children.slice();
     }
-    // the effect is a 320 x 180 strip: across the whole width, along the bottom
-    const k = W / 320, box = PFX_AMB.box;
-    box.scale.set(k); box.position.set(W / 2, H - 10 * k);
+    // the effect is a 320 x 180 strip along the bottom: stretched across a
+    // phone, repeated side by side on a wide screen (one huge strip made
+    // fireflies the size of houses)
+    const copies = Math.max(1, Math.round(W / 420)), SW = Math.ceil(W / copies), k = SW / 320, box = PFX_AMB.box;
+    box.scale.set(k); box.position.set(SW / 2, H - 10 * k);
     const i = Math.floor(((performance.now() - PFX_AMB.start) / 1000) * d.fps) % d.frames;
     const fx = (i % d.cols) * d.cell[0], fy = Math.floor(i / d.cols) * d.cell[1];
     PFX_AMB.meshes.forEach(m => { const u = m.pfx.uniforms.uniforms; u.uFrame[0] = fx; u.uFrame[1] = fy; m.pfx.uniforms.update(); });
-    if (r.width !== W || r.height !== H) r.resize(W, H);
+    if (r.width !== SW || r.height !== H) r.resize(SW, H);
     r.render({ container: box, clear: true });
-    const ctx = cv.getContext('2d');
+    const ctx = cv.getContext('2d'), cw = cv.width / copies;
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(r.canvas, 0, 0, cv.width, cv.height);
+    for (let n = 0; n < copies; n++) ctx.drawImage(r.canvas, n * cw, (n % 2) * -cv.height * 0.12, cw, cv.height);
 }
 
 // --- status effects (effects roadmap Faz 6, status.js) --------------------------------
