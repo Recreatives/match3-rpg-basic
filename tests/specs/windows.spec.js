@@ -49,6 +49,41 @@ describe('Icons instead of emoji (icons.js)', { world: { pixi: false } }, functi
     });
 });
 
+describe('Board tiles and battle icons', { world: { pixi: false } }, function () {
+    it('every tile type is a valid drawing with a silhouette of its own', async function (ctx) {
+        var css = await readSource('style.css'), w = ctx.world, shapes = {};
+        w.g('COOP_TILE_TYPES').forEach(function (x) {
+            var m = css.match(new RegExp('\\.tile\\[data-type="' + x.type + '"\\] \\{ background-image: url\\("data:image/svg\\+xml,([^"]+)"'));
+            var doc = new w.win.DOMParser().parseFromString(decodeURIComponent(m[1]), 'image/svg+xml');
+            expect(doc.getElementsByTagName('parsererror').length, x.type).toBe(0);
+            var outline = doc.querySelector('clipPath path').getAttribute('d');
+            expect(/NaN|undefined/.test(m[1]), x.type).toBe(false);
+            expect(shapes[outline], x.type + ' has the outline of ' + shapes[outline]).toBe(undefined);
+            shapes[outline] = x.type;
+        });
+        expect(Object.keys(shapes).length).toBe(6);
+    });
+
+    it('the battle HUD draws icons; the tiles keep their symbol in the page', async function (ctx) {
+        var w = ctx.world;
+        w.g("statusBadges(statusHudOf('enemy-hp-bar-container'), 'enemy-status-badges', { burn: 2, weaken: 3 })");
+        w.g("renderStatsTooltip(document.getElementById('stats-tooltip-solo'), ENEMY_TILE_STATS)");
+        w.g("log('⚠️ deneme', 'log-hit')");
+        w.$('grid').insertAdjacentHTML('beforeend', '<div class="tile" id="probe-tile">⚔️</div>');
+        await w.settle();
+        expect(w.$('enemy-status-badges').querySelectorAll('svg').length).toBe(2);
+        expect(w.$('enemy-status-badges').textContent).toBe('23');
+        expect(w.$('stats-tooltip-solo').querySelectorAll('svg').length > 10).toBe(true);
+        expect(w.$('log').querySelectorAll('svg').length > 0).toBe(true);
+        expect(w.$('sound-mute-btn').querySelectorAll('svg').length).toBe(1);
+        expect(w.$('probe-tile').textContent).toBe('⚔️');
+        w.$('probe-tile').remove();
+        // every status has an icon of its own to show
+        var map = w.g('UI_EMOJI'), defs = w.g('STATUS_DEFS');
+        Object.keys(defs).forEach(function (k) { expect(!!map[defs[k].icon.replace('\uFE0F', '')], k).toBe(true); });
+    });
+});
+
 describe('Shop and bag windows', { world: { pixi: false } }, function () {
     it('one card per slot with its picture; prices match, and what the purse cannot pay is dimmed', function (ctx) {
         var w = ctx.world;

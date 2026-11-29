@@ -55,7 +55,10 @@ function cgQualityLevel() {
 function cgApplyLowGraphicsState() {
     document.documentElement.classList.toggle('low-graphics-mode', cgLowGraphics);
     let btn = document.getElementById('low-graphics-btn');
-    if (btn) btn.innerText = cgLowGraphics ? '🐢' : '🎨';
+    if (btn) {
+        btn.innerText = cgLowGraphics ? '🐢' : '🎨';
+        btn.dataset.low = cgLowGraphics ? '1' : '0';
+    }
 }
 
 function cgToggleLowGraphics() {
@@ -1862,8 +1865,8 @@ if (/[?&]debug=1\b/.test(location.search)) document.addEventListener('DOMContent
 // this project's existing mobile-GPU-perf discipline (see .tile's own
 // comment in style.css on why filter/box-shadow are avoided at board scale).
 const TILE_BURST_COLORS = {
-    // same hues as the board tiles (tools/make_tiles.py DISC)
-    sword: '#e6edf5', skull: '#ff4a3a', shield: '#4f9dff', heart: '#ff5c8a', energy: '#ffe24a', teamheal: '#4fe88a'
+    // same hues as the board tiles (tools/make_tiles.py STONE)
+    sword: '#e6edf5', skull: '#ff4a3a', shield: '#5fa9ff', heart: '#ff5577', energy: '#ffd83d', teamheal: '#58ea93'
 };
 function cgTileBurst(tileEl, tileType) {
     if (!tileEl || !cgEffectsEnabled()) return;

@@ -147,7 +147,7 @@ describe('Status effects (status.js, solo)', { isolate: 'each' }, function () {
             freezeEnemyTurn(w);
             w.g('useUltimate()');
             expect(w.g('statusHas("enemy", "' + want[key] + '")'), key + ' -> ' + want[key]).toBe(true);
-            expect(w.$('enemy-status-badges').textContent, key + ' badge').toContain(w.g('STATUS_DEFS.' + want[key] + '.icon'));
+            expect(w.$('enemy-status-badges').querySelectorAll('[data-status="' + want[key] + '"]').length, key + ' badge').toBe(1);
         }
     }, { timeout: 60000 }); // one fight per class (10)
 
@@ -187,7 +187,7 @@ describe('Status effects (status.js, solo)', { isolate: 'each' }, function () {
         await fight(w, 'WARRIOR');
         w.g('currentMinionType = "drain"; isPlayerTurn = false; applyRPGEffects("skull", 1)');
         expect(w.g('soloStatus.player.poison')).toBe(2);
-        expect(w.$('player-status-badges').textContent).toContain('☠');
+        expect(w.$('player-status-badges').querySelectorAll('[data-status="poison"]').length).toBe(1);
         w.g('enemyHP = 5; statusApply("enemy", "bleed", 3); isPlayerTurn = true; isProcessing = true');
         w.g('endTurnLogic()');
         expect(w.g('enemyHP') <= 0, 'bled out').toBe(true);
@@ -208,7 +208,7 @@ describe('Status effects (status.js, solo)', { isolate: 'each' }, function () {
 describe('Spell schools (spells.js, prototype)', { isolate: 'each' }, function () {
     async function mage(w, school) {
         await startSolo(w, 'MAGE', { level: 4 });
-        w.g('enemyHP = maxEnemyHP = 1000; enemyArmor = 0; playerHP = maxPlayerHP = 300; playerArmor = 0; isProcessing = false; isPlayerTurn = true; currentMinionType = "normal"');
+        w.g('enemyHP = maxEnemyHP = 1000; enemyArmor = 0; playerHP = maxPlayerHP = 300; playerArmor = 0; isProcessing = false; isPlayerTurn = true; currentMinionType = "normal"'); w.g('selectedClass.dodgeChance = 0'); // no lucky dodge in the sums below
         if (school !== undefined) w.g('spellSetSchool(' + JSON.stringify(school) + ')');
     }
 

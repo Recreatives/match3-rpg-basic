@@ -8,8 +8,9 @@
 //
 // The texts themselves (and their translations) keep their emoji: windows
 // are watched, and whatever is written into them is redrawn before the
-// browser paints it. The battle screens are not watched (the board changes
-// all the time), nor is anything players type (UI_ICON_SKIP).
+// browser paints it. On the battle screens everything is watched but the
+// boards (their tiles change all the time); what players type is never
+// touched (UI_ICON_SKIP).
 
 const UI_ICONS = {
     // menu and town
@@ -93,6 +94,15 @@ const UI_ICONS = {
     legs: '<path class="d" d="M6 3h12l1.500 18h-5L12 10 9.500 21h-5z"/><path d="M5.800 6.500h12.400"/>',
     boots: '<path class="d" d="M8 3h7v10l5 3c1.500 1 1.500 2.500 1.500 4.500h-14z"/><path d="M8 6.500h7M7.500 18h14"/>',
     ring: '<circle class="d" cx="12" cy="15" r="6.500"/><circle cx="12" cy="15" r="4"/><path d="M9.500 3h5l1.500 2.500-4 3.500-4-3.500z"/>',
+    // battle screen
+    mute: '<path class="d" d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9.500l5 5M21.500 9.500l-5 5"/>',
+    palette: '<path class="d" d="M12 3a9 9 0 1 0 0 18c2 0 2.500-1.500 1.700-3-.8-1.600.2-3 2-3H18c2 0 3-1.300 3-3.500C21 6.500 17 3 12 3z"/><path d="M7.500 12.500v.1M9.500 8v.1M14.500 7.500v.1"/>',
+    gauge: '<path class="d" d="M3 17a9 9 0 1 1 18 0z"/><path d="M12 16l-5-4M6 17v.1M18 17v.1M12 9.500V9"/>',
+    home: '<path class="d" d="M3 11.500L12 4l9 7.500h-2.500V20h-13v-8.500z"/><path d="M10 20v-5.500h4V20"/>',
+    door: '<path class="d" d="M6 21V7a6 6 0 0 1 12 0v14z"/><path d="M3.500 21h17M14.500 13v1.500"/>',
+    wall: '<path class="d" d="M3 5h18v14H3z"/><path d="M3 9.700h18M3 14.300h18M9 5v4.700M15.500 9.700v4.600M8 9.700v4.600M13 14.300V19M17 5v4.700"/>',
+    orb: '<circle class="d" cx="12" cy="10.500" r="7.500"/><path d="M6 21h12l-2-3.500H8zM8 9.500a4 4 0 0 1 3.500-3.200"/>',
+    down: '<path class="d" d="M12 21l-8-9h4.500V3h7v9H20z"/>',
     // signs
     check: '<path d="M4 13l5 5L20 6"/>',
     cross: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -107,6 +117,7 @@ const UI_ICONS = {
 // Which color family an icon has where it isn't inside a title or a button
 // (theme.css: .ui-icon.t-*; no entry = the color of the text around it).
 const UI_ICON_TONE = {
+    orb: 'blue', down: 'red', wall: 'ember', hourglass: 'bone',
     coin: 'gold', purse: 'gold', star: 'gold', crown: 'gold', trophy: 'gold', medal: 'gold', gift: 'gold', key: 'gold', spark: 'gold', bolt: 'gold', warn: 'gold',
     sword: 'steel', swords: 'steel', axe: 'steel', bow: 'steel', ore: 'steel', skull: 'bone', bones: 'bone',
     shield: 'blue', gem: 'blue', snow: 'blue', letter: 'blue', chat: 'blue', staff: 'blue', swirl: 'blue',
@@ -126,6 +137,7 @@ const UI_EMOJI = {
     '👤': 'user', '🦸': 'user', '👋': 'user', '👑': 'crown', '🏆': 'trophy', '👹': 'demon', '👾': 'demon', '🐉': 'dragon', '🩹': 'bandage',
     '🪓': 'axe', '🏹': 'bow', '🧙': 'staff', '🧟': 'skull', '⚜': 'lily', '🔰': 'shoulder',
     '🪖': 'helmet', '📿': 'amulet', '🥋': 'armor', '🧤': 'gloves', '🥊': 'gloves', '🎗': 'belt', '👖': 'legs', '🦿': 'legs', '🥾': 'boots', '💍': 'ring',
+    '🔇': 'mute', '🎨': 'palette', '🐢': 'gauge', '🌐': 'globe', '🏠': 'home', '🚪': 'door', '🧱': 'wall', '🌋': 'flame', '🌨': 'snow', '🔮': 'orb', '🔻': 'down', '🐌': 'hourglass',
     '✅': 'check', '✔': 'check', '✖': 'cross', '✕': 'cross', '➕': 'plus', '➖': 'minus', '⚠': 'warn', '🚫': 'ban', '⛔': 'ban', '⏳': 'hourglass', '🟢': 'dot'
 };
 
@@ -135,8 +147,8 @@ function uiIcon(name, cssClass) {
 }
 
 const UI_EMOJI_RE = new RegExp('(' + Object.keys(UI_EMOJI).join('|') + ')️?', 'g');
-// what players write stays as they wrote it; so do fields and the boards
-const UI_ICON_SKIP = 'svg, script, style, textarea, select, .chat-line, #chat-messages, .clan-chat, .clan-motd, #pvp-battle, #coop-battle';
+// what players write stays as they wrote it; so do fields and the tiles
+const UI_ICON_SKIP = 'svg, script, style, textarea, select, .chat-line, #chat-messages, .clan-chat, .clan-motd, .tile';
 
 function uiIconize(root) {
     if (!root) return;
@@ -167,19 +179,22 @@ function uiIconize(root) {
     });
 }
 
-// Watches every window (and the login page, town and menu) for new text. The two
-// windows that hold a battle are drawn once, and again by the language
-// switch (i18n.js), but not watched.
+// Watches every window, the town, the menus and what surrounds a battle.
+// Anything that holds a board is watched part by part, around the board.
+const UI_ICON_WATCH = ['auth-gate', 'town-screen', 'main-menu', 'game-overlay', 'solo-hud', 'log', 'log-toggle', 'spell-bar',
+    'stats-tooltip-solo', 'speed-bonus', 'sound-mute-btn', 'low-graphics-btn'];
 function uiIconsStart() {
-    const watched = Array.from(document.querySelectorAll('.modal-overlay'))
-        .concat(['auth-gate', 'town-screen', 'main-menu'].map(id => document.getElementById(id)).filter(Boolean));
     const observer = new MutationObserver(records => {
         records.forEach(r => r.addedNodes.forEach(n => { if (n.isConnected) uiIconize(n); }));
     });
-    watched.forEach(el => {
-        uiIconize(el);
-        if (el.id !== 'pvp-modal' && el.id !== 'coop-modal') observer.observe(el, { childList: true, subtree: true });
-    });
+    const watch = el => {
+        if (el.classList.contains('grid')) return;
+        if (el.querySelector('.grid')) Array.from(el.children).forEach(watch);
+        else observer.observe(el, { childList: true, subtree: true });
+    };
+    const roots = Array.from(document.querySelectorAll('.modal-overlay, .battle-header, .top-bar'))
+        .concat(UI_ICON_WATCH.map(id => document.getElementById(id)).filter(Boolean));
+    roots.forEach(el => { uiIconize(el); watch(el); });
     observer.observe(document.body, { childList: true }); // the toasts
     document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = uiIcon(el.dataset.ico); });
 }

@@ -316,7 +316,7 @@ describe('Automatic quality (G4)', { isolate: 'each', world: { pixi: false } }, 
         // two low samples (the second one after a pause) - awaitInWorld runs the fake clock
         expect(await awaitInWorld(w, w.g('cgRunAutoQuality()'), 20000)).toBe('low-auto');
         expect(w.doc.documentElement.classList.contains('low-graphics-mode')).toBe(true);
-        expect(w.$('low-graphics-btn').innerText).toBe('🐢');
+        expect(w.$('low-graphics-btn').dataset.low).toBe('1');
         expect(w.win.localStorage.getItem('pixelDungeonQualitySource')).toBe('auto');
         expect(w.g('cgEffectsEnabled()')).toBe(false);
     });

@@ -56,7 +56,7 @@ function applyStaticTranslations() {
     document.querySelectorAll('[data-i18n-en]').forEach(el => {
         if (el.dataset.i18nTr === undefined) el.dataset.i18nTr = el.innerHTML;
         el.innerHTML = (currentLang === 'en') ? el.getAttribute('data-i18n-en') : el.dataset.i18nTr;
-        if (typeof uiIconize === 'function' && el.closest('.modal-overlay')) uiIconize(el);
+        if (typeof uiIconize === 'function') uiIconize(el);
     });
     document.querySelectorAll('[data-i18n-placeholder-en]').forEach(el => {
         if (el.dataset.i18nPlaceholderTr === undefined) el.dataset.i18nPlaceholderTr = el.getAttribute('placeholder') || '';
@@ -103,7 +103,7 @@ function refreshDynamicTranslations() {
 
 function updateLanguageToggleUI() {
     document.querySelectorAll('.lang-toggle-btn').forEach(btn => {
-        btn.innerText = currentLang === 'tr' ? '🇬🇧 EN' : '🇹🇷 TR';
+        btn.innerText = currentLang === 'tr' ? '🌐 EN' : '🌐 TR';
     });
 }
 

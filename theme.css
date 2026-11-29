@@ -109,19 +109,33 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 #enemy-hp-bar { background: linear-gradient(180deg, #ff9a80, #d63f30 52%, #8e1d1d); }
 .status-badge { background: rgba(10, 10, 18, 0.85); box-shadow: 0 0 0 1px rgba(227, 189, 117, 0.45); }
 
-/* --- the board: stone sockets in a bronze-rimmed slab (same 4px border) --- */
+/* --- the board: carved sockets in a bronze-rimmed slab (same 4px border) --- */
 .grid {
     border-color: #2b2230;
     background:
-        radial-gradient(ellipse at 50% 30%, rgba(126, 146, 214, 0.2), transparent 70%),
-        radial-gradient(circle at 50% 50%, rgba(4, 5, 12, 0.66) 0 56%, rgba(150, 160, 205, 0.12) 64%, transparent 70%) 0 0 / var(--tile-size) var(--tile-size),
-        linear-gradient(180deg, #30364f, #1a1d2d);
+        radial-gradient(ellipse at 50% 20%, rgba(130, 150, 225, 0.22), transparent 72%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2306070f'/%3E%3Cstop offset='1' stop-color='%231b2036'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='1.2' y='1.2' width='45.6' height='45.6' rx='9' fill='%2359638f' fill-opacity='.5'/%3E%3Crect x='1.2' y='1.2' width='45.6' height='44.4' rx='9' fill='url%28%23a%29' stroke='%2305060c' stroke-width='1'/%3E%3C/svg%3E") 0 0 / var(--tile-size) var(--tile-size),
+        linear-gradient(180deg, #3a4160, #1e2235);
     box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--bronze), 0 0 0 2px #07080f, 0 8px 22px rgba(0, 0, 0, 0.4);
 }
 .mp-grid { background-size: auto, var(--mp-tile-size, 12.5%) var(--mp-tile-size, 12.5%), auto; }
 #pvp-grid { border-color: #5c2430; }
 #coop-grid { border-color: #1f5248; }
-.selected { background-color: rgba(255, 214, 130, 0.22); box-shadow: 0 0 14px rgba(255, 190, 84, 0.75); border-radius: 50%; }
+/* the picked tile: its socket lights up */
+.selected { border-radius: 22%; background-color: rgba(255, 196, 92, 0.34); border-color: #ffe3a1; box-shadow: 0 0 14px rgba(255, 190, 84, 0.8), inset 0 0 10px rgba(255, 224, 150, 0.6); }
+.tile.hint { border-radius: 22%; }
+@keyframes tileHint {
+    0%, 100% { transform: scale(1); filter: brightness(1); background-color: transparent; }
+    50% { transform: scale(1.12); filter: brightness(1.3); background-color: rgba(255, 150, 70, 0.4); }
+}
+.matched { border-radius: 50%; }
+.ai-cursor { border-radius: 22%; border-color: #ff6a4d; box-shadow: 0 0 12px rgba(255, 90, 60, 0.85), inset 0 0 8px rgba(255, 90, 60, 0.5); }
+.ai-target { border-radius: 22%; outline-color: #ff6a4d; }
+/* splinters of the broken stone, flying out with its ring */
+.cg-tile-burst::after {
+    content: ""; position: absolute; inset: 4%; background: var(--burst-color);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2l5 17-9 2zM84 16l-9 17-7-6zM98 52l-18 5 1-10zM80 88l-15-13 8-6zM47 98l-3-19 10 1zM14 83l11-14 6 8zM2 45l18-2-2 10zM19 13l14 13-8 5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2l5 17-9 2zM84 16l-9 17-7-6zM98 52l-18 5 1-10zM80 88l-15-13 8-6zM47 98l-3-19 10 1zM14 83l11-14 6 8zM2 45l18-2-2 10zM19 13l14 13-8 5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 .log-toggle { border: 1px solid var(--bronze-lo); background: var(--plate); color: #ded8ca; }
 #log { background: #0b0d16; font-family: var(--font-body); }
@@ -221,7 +235,7 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 .inv-slot, .inv-cell { border-width: 1px; box-shadow: 0 0 0 1px #07080f; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 30%, #262b40), #10121d); }
 .inv-slot:not(.filled) { border-color: #454b66; background: rgba(8, 10, 19, 0.55); }
 .inv-slot.filled, .inv-cell { box-shadow: 0 0 0 1px #07080f, inset 0 0 12px color-mix(in srgb, var(--rc) 35%, transparent); }
-/* (.selected is also the board's picked tile, which is round) */
+/* (.selected is also the board's picked tile) */
 .inv-slot.selected, .inv-cell.selected { outline-color: #ffe6ad; border-radius: 7px; }
 .inv-slot-empty .ui-icon { color: #6d7498; }
 .inv-detail { background: linear-gradient(180deg, #2b3150, #1a1e30); }

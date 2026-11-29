@@ -80,7 +80,7 @@ function statusBadges(hud, id, map) {
     }
     map = map || {};
     el.innerHTML = Object.keys(map).filter(k => map[k] > 0 && STATUS_DEFS[k])
-        .map(k => `<span class="status-badge" title="${t(STATUS_DEFS[k].name)}">${STATUS_DEFS[k].icon}${map[k]}</span>`).join('');
+        .map(k => `<span class="status-badge" data-status="${k}" title="${t(STATUS_DEFS[k].name)}">${STATUS_DEFS[k].icon}${map[k]}</span>`).join('');
 }
 function statusHudOf(barId) { const b = document.getElementById(barId); return b ? b.closest('.fighter-hud') : null; }
 

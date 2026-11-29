@@ -304,8 +304,8 @@ describe('Status effects across the network (status.js)', { world: false }, func
             expect(W.g('pvpStatusMe.burn'), 'ticked once at the start of it').toBe(3);
             expect(M.g('pvpStatusOpp.burn'), 'synced back').toBe(3);
             expect(W.g('pvpMyHP')).toBe(100 - ult - 4);
-            expect(M.$('pvp-opp-status-badges').textContent).toContain('🔥3');
-            expect(W.$('pvp-my-status-badges').textContent).toContain('🔥3');
+            expect(M.$('pvp-opp-status-badges').querySelector('[data-status="burn"]').textContent).toContain('3');
+            expect(W.$('pvp-my-status-badges').querySelector('[data-status="burn"]').textContent).toContain('3');
         } finally { A.destroy(); B.destroy(); }
     }, { timeout: 30000 });
 
@@ -331,7 +331,7 @@ describe('Status effects across the network (status.js)', { world: false }, func
             await settleAll([H, G], bus);
             expect(H.g('coopEnemyStatus.burn'), 'ticked as the enemy struck back').toBe(3); // a 4-turn burn (v1.57)
             expect(G.g('coopEnemyStatus.burn'), "the guest's copy").toBe(3);
-            expect(G.$('coop-enemy-status-badges').textContent).toContain('🔥3');
+            expect(G.$('coop-enemy-status-badges').querySelector('[data-status="burn"]').textContent).toContain('3');
             expect(G.g('coopEnemyHP')).toBe(H.g('coopEnemyHP'));
             // the guest's turn: a warrior ult stuns the enemy (sent to the host)
             expect(G.g('coopMyTurn')).toBe(true);

@@ -330,7 +330,7 @@ describe('DOM rules from CLAUDE.md', { world: { pixi: false } }, function () {
         for (var i = 0; i < urls.length; i++) await readSource(urls[i]);
     });
 
-    it('every tile type the game can deal has a pixel-art sprite', async function (ctx) {
+    it('every tile type the game can deal has its own drawing', async function (ctx) {
         var css = await readSource('style.css');
         var types = ctx.world.g('COOP_TILE_TYPES').map(function (t) { return t.type; });
         // inlined as SVG data: URIs by tools/make_tiles.py (no first-paint flash)
