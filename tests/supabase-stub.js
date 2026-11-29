@@ -112,6 +112,19 @@
     // ordinary play - just enough shape that the client code paths run
     // (e.g. earn_currency returns the updated wallet row array, the same
     // `data[0]` shape adjustWallet reads). Anything else: null data, no error.
+    // sell_item / scrap_item: the same refusals as schema.sql
+    function dispose(id, fn, purse, values, pay) {
+        var it = table('player_items').find(function (r) { return r.id === id && !r.listed; });
+        var fail = function (m) { return { data: null, error: { message: fn + ': ' + m } }; };
+        if (!it) return fail('item not found or not yours');
+        if (it.equipped_slot) return fail('unequip it first');
+        if (it.locked) return fail('the item is locked');
+        var got = pay(values[it.rarity] || 1, it.item_level || 1), w = table('wallets')[0];
+        db.player_items = table('player_items').filter(function (r) { return r !== it; });
+        if (w) w[purse] = (w[purse] || 0) + got;
+        return { data: got, error: null };
+    }
+
     var rpc = {
         earn_currency: function (args) {
             var w = table('wallets').find(function (r) { return r.player_id === userId; });
@@ -315,6 +328,8 @@
             db.player_items = table('player_items').filter(function (r) { return r !== it; });
             return { data: clone(it), error: null };
         },
+        sell_item: function (a) { return dispose(a.p_item_id, 'sell_item', 'gold', { grey: 5, white: 15, blue: 35, yellow: 80, green: 150, orange: 200, red: 300, teal: 400 }, function (v, l) { return Math.round(v * (1 + (l - 1) * 0.03)); }); },
+        scrap_item: function (a) { return dispose(a.p_item_id, 'scrap_item', 'materials', { grey: 1, white: 2, blue: 4, yellow: 8, green: 15, orange: 15, red: 15, teal: 15 }, function (v, l) { return v + Math.floor(l / 10); }); },
         lock_item: function (a) {
             var it = table('player_items').find(function (r) { return r.id === a.p_item_id; });
             if (!it) return { data: null, error: { message: 'lock_item: item not found' } };

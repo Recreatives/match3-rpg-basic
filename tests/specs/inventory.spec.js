@@ -98,6 +98,141 @@ describe('Inventory', { world: false }, function () {
     });
 });
 
+describe('Inventory: sell or recycle many at once', { world: false }, function () {
+    // a bag with everything that must never be sold by accident
+    async function bulkWorld(opts) {
+        var w = await createWorld(Object.assign({ pixi: false }, opts || {}));
+        w.g("(function(){ var n=0; var mk=function(slot,r,o,x){ var it=generateItem(slot,r,Object.assign({level:1,cls:'warrior'},o||{})); it.id='b'+(n++); it.character_id=activeCharacter ? activeCharacter.id : 'char-1'; it.player_id='test-user'; return Object.assign(it, x||{}); };"
+            + "currentOwnedItems=[mk('weapon','blue',null,{equipped_slot:'weapon',rolled_stats:{sword:20}}), mk('weapon','grey',null,{rolled_stats:{sword:1}}), mk('weapon','white',null,{rolled_stats:{sword:60}}), mk('chest','grey'), mk('helmet','white',null,{locked:true}),"
+            + " mk('ring','blue'), mk('ring','yellow'), mk('boots','grey',null,{req_level:60}), mk('chest','white',null,{listed:true}), mk('chest','white',null,{character_id:null})];"
+            + "__stub.db.player_items = JSON.parse(JSON.stringify(currentOwnedItems)); selectedClass=CLASSES.WARRIOR; })()");
+        w.g("toggleModal('shop-modal'); switchShopTab('inventory'); renderInventory()");
+        return w;
+    }
+    function picked(w) { return Array.from(w.g('invBulk').ids).sort(); }
+    function ids(w) { return w.g('currentOwnedItems').map(function (i) { return i.id; }).sort(); }
+
+    it('only what may be sold can be picked; groups pick and let go in one tap', async function () {
+        var w = await bulkWorld();
+        try {
+            expect(w.$('inv-bulk-grey')).toBe(null);
+            w.$('inv-bulk-toggle').click();
+            ['b4', 'b7'].forEach(function (id) { expect(w.$('inv-grid').querySelector('[data-item-id="' + id + '"]').disabled, id).toBe(true); });
+            expect(w.$('inv-grid').querySelector('[data-item-id="b0"]'), 'worn').toBe(null);
+            expect(w.$('inv-grid').querySelector('[data-item-id="b8"]'), 'on auction').toBe(null);
+            expect(w.$('inv-bulk-sell').disabled).toBe(true);
+            w.$('inv-bulk-grey').click();
+            expect(picked(w), 'the level 60 boots stay out').toEqual(['b1', 'b3']);
+            w.$('inv-bulk-grey').click();
+            expect(picked(w)).toEqual([]);
+            // weaker than the worn weapon, not the stronger one; nothing is worn to beat elsewhere
+            w.$('inv-bulk-weak').click();
+            expect(picked(w)).toEqual(['b1']);
+            w.$('inv-grid').querySelector('[data-item-id="b5"]').click();
+            expect(picked(w)).toEqual(['b1', 'b5']);
+            // a filter lets go of what it hides; so does the other tab
+            w.$('inv-filter').value = 'ring';
+            w.$('inv-filter').onchange();
+            expect(picked(w)).toEqual(['b5']);
+            w.$('inv-tab-stash').click();
+            expect(picked(w)).toEqual([]);
+            w.$('inv-bulk-toggle').click();
+            expect(w.g('invBulk')).toBe(null);
+            expect(w.$('inv-bulk-sell')).toBe(null);
+        } finally { w.destroy(); }
+    });
+
+    it('selling asks first with the total and a warning, then sells exactly those', async function () {
+        var w = await bulkWorld();
+        try {
+            w.$('inv-bulk-toggle').click();
+            w.$('inv-bulk-grey').click();
+            w.$('inv-bulk-yellow').click();
+            var total = w.g("['b1','b3','b6'].reduce(function (n, id) { return n + invSellValue(currentOwnedItems.find(function (i) { return i.id === id; })); }, 0)");
+            var before = w.g('__stub.db.wallets[0].gold'), all = ids(w);
+            w.$('inv-bulk-sell').click();
+            expect(w.$('inv-detail').textContent).toContain('+' + total);
+            expect(w.$('inv-detail').textContent).toContain('Geri alınamaz');
+            expect(w.$('inv-detail').querySelector('.bad').textContent).toContain('1 eşya Nadir');
+            expect(ids(w), 'nothing sold before the yes').toEqual(all);
+            w.$('inv-bulk-cancel').click();
+            expect(picked(w)).toEqual(['b1', 'b3', 'b6']);
+            // a changed pick takes the question back
+            w.$('inv-bulk-sell').click();
+            w.$('inv-grid').querySelector('[data-item-id="b6"]').click();
+            expect(w.$('inv-bulk-ok')).toBe(null);
+            w.$('inv-grid').querySelector('[data-item-id="b6"]').click();
+            w.$('inv-bulk-sell').click();
+            w.$('inv-bulk-ok').click();
+            await w.settle(1000);
+            expect(ids(w)).toEqual(all.filter(function (id) { return ['b1', 'b3', 'b6'].indexOf(id) === -1; }));
+            expect(w.g('__stub.db.player_items').length).toBe(all.length - 3);
+            expect(w.g('__stub.db.wallets[0].gold')).toBe(before + total);
+            expect(w.g('currentWallet.gold')).toBe(before + total);
+            expect(w.$('shop-status').textContent).toContain('3 eşya satıldı, +' + total);
+            expect(picked(w), 'ready for the next round').toEqual([]);
+        } finally { w.destroy(); }
+    });
+
+    it('recycling pays materials; one refused or failing item never stops the rest', async function () {
+        var w = await bulkWorld();
+        try {
+            w.$('inv-bulk-toggle').click();
+            w.$('inv-bulk-grey').click();
+            w.$('inv-bulk-blue').click();
+            // b1 got locked on another device; the answer for b3 gets lost after the server did it
+            w.g("__stub.db.player_items.find(function (i) { return i.id === 'b1'; }).locked = true");
+            w.g("(function () { var rpc = sb.rpc; sb.rpc = function (fn, a) { var r = rpc.call(sb, fn, a); if (a && a.p_item_id === 'b3') return Promise.resolve(r).then(function () { throw new Error('offline'); }); return r; }; })()");
+            var ore = w.g('__stub.db.wallets[0].materials') || 0;
+            w.$('inv-bulk-scrap').click();
+            w.$('inv-bulk-ok').click();
+            await w.settle(1000);
+            expect(ids(w).indexOf('b1') !== -1, 'the locked one is still there').toBe(true);
+            expect(ids(w).indexOf('b3'), 'gone on the server, so gone here').toBe(-1);
+            expect(ids(w).indexOf('b5')).toBe(-1);
+            expect(w.g('__stub.db.wallets[0].materials') > ore).toBe(true);
+            expect(w.g('currentWallet.materials')).toBe(w.g('__stub.db.wallets[0].materials'));
+            expect(w.$('shop-status').textContent).toContain('1 eşya geri dönüştürüldü');
+            expect(w.$('shop-status').textContent).toContain('2 eşyada sorun');
+            expect(w.g('invBulk.busy')).toBe(null);
+        } finally { w.destroy(); }
+    });
+
+    it('a double tap on yes sells once, and nothing can be changed meanwhile', async function () {
+        var w = await bulkWorld();
+        try {
+            w.g("window.calls = 0; (function () { var rpc = sb.rpc; sb.rpc = function (fn, a) { if (fn === 'sell_item') window.calls++; return rpc.call(sb, fn, a); }; })()");
+            w.$('inv-bulk-toggle').click();
+            w.$('inv-bulk-grey').click();
+            w.$('inv-bulk-sell').click();
+            var yes = w.$('inv-bulk-ok');
+            yes.click();
+            yes.click();
+            expect(w.$('inv-bulk-progress').textContent).toContain('/2');
+            expect(w.$('inv-bulk-toggle').disabled && w.$('inv-tab-stash').disabled && w.$('inv-filter').disabled).toBe(true);
+            await w.settle(1000);
+            expect(w.g('window.calls')).toBe(2);
+            expect(w.$('inv-bulk-toggle').disabled).toBe(false);
+        } finally { w.destroy(); }
+    });
+
+    it('fits a small phone', async function () {
+        var w = await bulkWorld({ viewport: { width: 320, height: 568 } });
+        try {
+            w.$('inv-bulk-toggle').click();
+            w.$('inv-bulk-grey').click();
+            w.$('inv-bulk-yellow').click();
+            w.$('inv-bulk-sell').click();
+            var box = w.$('shop-modal').querySelector('.modal-content'), b = box.getBoundingClientRect();
+            expect(box.scrollWidth <= box.clientWidth + 1).toBe(true);
+            ['inv-bulk-toggle', 'inv-bulk-grey', 'inv-bulk-ok', 'inv-bulk-cancel'].forEach(function (id) {
+                var r = w.$(id).getBoundingClientRect();
+                expect(r.left >= b.left && r.right <= b.right, id).toBe(true);
+            });
+        } finally { w.destroy(); }
+    });
+});
+
 describe('Item icons', function () {
     it('every catalog base and fixed item draws an icon', function (ctx) {
         var w = ctx.world;

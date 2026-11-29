@@ -1508,7 +1508,14 @@ html.low-graphics-mode *, html.low-graphics-mode *::before, html.low-graphics-mo
     background: #2a3140; border: 2px solid #4a5566; border-radius: 7px;
 }
 .inv-tab.on { color: #fff; border-color: var(--accent); background: #34405a; }
-.inv-tools { display: flex; gap: 6px; }
+.inv-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv-bulk-tools { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 5px; }
+.inv-chip { flex: 0 1 auto; min-height: 36px; padding: 4px 10px; }
+.inv-cell.bulk:disabled { opacity: 0.35; cursor: default; }
+.inv-cell.picked::before { content: "✓"; position: absolute; top: 2px; left: 2px; z-index: 1; width: 16px; height: 16px; border-radius: 50%; font-size: 0.7rem; font-weight: 800; line-height: 16px; text-align: center; pointer-events: none; }
+.inv-act[id^="inv-bulk-"] { flex: 1 1 0; min-height: 40px; padding: 6px 4px; }
+.inv-bulk-count { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+.inv-detail > .inv-sub + .inv-actions, .inv-detail > .inv-bulk-count + .inv-actions { margin-top: 8px; }
 .inv-tools select {
     flex: 1; min-width: 0; min-height: 32px; font-family: inherit; font-size: 0.8rem; color: #fff;
     background: #1b2029; border: 1px solid #4a5566; border-radius: 6px;

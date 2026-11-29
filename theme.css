@@ -237,6 +237,9 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 .inv-slot, .inv-cell { border-width: 1px; box-shadow: 0 0 0 1px #07080f; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc) 30%, #262b40), #10121d); }
 .inv-slot:not(.filled) { border-color: #454b66; background: rgba(8, 10, 19, 0.55); }
 .inv-slot.filled, .inv-cell { box-shadow: 0 0 0 1px #07080f, inset 0 0 12px color-mix(in srgb, var(--rc) 35%, transparent); }
+.inv-cell.picked { outline: 3px solid #ffe6ad; outline-offset: -1px; }
+.inv-cell.picked::before { color: #12141c; background: #ffd76a; box-shadow: 0 0 0 1px #07080f; }
+.inv-chip:disabled { opacity: 0.5; }
 /* (.selected is also the board's picked tile) */
 .inv-slot.selected, .inv-cell.selected { outline-color: #ffe6ad; border-radius: 7px; }
 .inv-slot-empty .ui-icon { color: #6d7498; }

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzun koşu simülatörü</title>
+<!-- Dev tool. tests/balance.html plays single fights; this one plays whole
+     dungeon RUNS: the real game (seeded test world, fake clock, no server),
+     floor after floor, with the rewards piling up - which is where runs
+     used to become endless. Open /tests/balance-run.html. Params:
+       classes=WARRIOR,MAGE   runs=2   max=40 (last floor)   seed=1
+       herolvl=10   the character's level for the whole run (no gear)
+       picks=best | random    'best' prefers shield, energy and ult
+       think=2500   ms before each tile move (the speed bonus)
+       pre=JS       run in the game first, e.g. pre=BALANCE.enemyHpPerLevel=30
+       rules=JSON   ideas tried HERE only, the game is untouched:
+         carry     share of the armor kept between floors (1 = all)
+         armorCap  armor limit, x max HP (0 = none)
+         picks     rewards per floor, whatever the HP left (+1 after a boss)
+         energyCap most ult charge (%) a plain match of 3 can give
+         soft      diminishing returns: what a stat gains over the run counts
+                   in full up to its starting value, then shrinks (0.5 =
+                   twice the gain is worth 1.4x: a power curve)
+         hpPow, dmgPow   enemies' HP / damage x this per floor above 'from'
+     window.__RUNS__ holds the results. -->
+<style>
+  body { margin: 0; background: #10161d; color: #e8eef4; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; padding: 12px 16px; }
+  table { border-collapse: collapse; } th, td { border: 1px solid #2c3a48; padding: 4px 8px; text-align: right; } td:first-child { text-align: left; }
+  #world-host { position: fixed; left: -10000px; top: 0; } #world-host iframe { border: 0; display: block; }
+</style>
+</head>
+<body>
+<h1 style="font-size:1.1rem">Uzun koşu simülatörü</h1>
+<div id="status">Hazırlanıyor…</div>
+<table id="table"><tr><th>Sınıf</th><th>Koşu</th><th>Ulaştığı kat</th><th>Son</th><th>Zırh / can</th><th>Kılıç</th><th>Kalkan</th><th>Enerji</th><th>Ult</th><th>Ödül</th></tr></table>
+<pre id="summary"></pre>
+<script src="harness.js"></script>
+<script src="helpers.js"></script>
+<script>
+(async function () {
+    const P = new URLSearchParams(location.search);
+    const classes = (P.get('classes') || 'WARRIOR,PALADIN,ROGUE,MAGE').split(',');
+    const runs = +(P.get('runs') || 2), maxFloor = +(P.get('max') || 40), heroLvl = +(P.get('herolvl') || 10);
+    const think = +(P.get('think') || 2500), smart = (P.get('picks') || 'best') === 'best', R = JSON.parse(P.get('rules') || '{}');
+    const MAX_TURNS = 150; // a longer fight is a stalemate: nobody can die
+    const status = document.getElementById('status'), table = document.getElementById('table');
+    const world = await createWorld({ seed: +(P.get('seed') || 1), pixi: false });
+    world.win.PFX_NO_PRELOAD = true;
+    world.g('awardLootDrop = async function () {}; adjustWallet = async function () { return null; }; runRecordFloor = function () {}; claimDailyQuest = function () {}; unlockAchievement = function () {}');
+    if (P.get('pre')) world.g(P.get('pre'));
+    world.win.__R = R;
+    // the ideas being tried, hooked around the game's own functions
+    world.g(`(function () {
+        const R = window.__R;
+        if (R.hpPow || R.dmgPow) {
+            const from = R.from || 1, enemy = getEnemyStatsForLevel;
+            getEnemyStatsForLevel = function (lvl, boss) {
+                const s = enemy(lvl, boss), k = Math.pow(R.dmgPow || 1, Math.max(0, lvl - from));
+                Object.keys(s).forEach(x => { s[x] = Math.round(s[x] * k); });
+                return s;
+            };
+        }
+        const ui = updateUI;
+        updateUI = function () {
+            if (R.armorCap) playerArmor = Math.min(playerArmor, Math.round(maxPlayerHP * R.armorCap));
+            if (R.energyCap) TILE_STATS.energy = Math.min(TILE_STATS.energy, R.energyCap);
+            return ui.apply(this, arguments);
+        };
+    })()`);
+
+    // how much the bot wants a reward: what it does to the stats, weighted
+    const WANT = { shield: 3, energy: 3, ult_dmg: 0.25, heart: 1.5, sword: 1.8, lifeSteal: 2, skull_dmg: 0.1, skull_self_dmg: -0.1 };
+    world.win.__want = WANT;
+    world.g(`window.__pick = function (smart) {
+        const offer = [rollOneReward(), rollOneReward(), rollOneReward()];
+        if (!smart) return applyReward(offer[0]);
+        const value = r => {
+            const keep = Object.assign({}, TILE_STATS), hp = [playerHP, maxPlayerHP];
+            r.fn();
+            let v = (maxPlayerHP - hp[1]) * 0.12;
+            Object.keys(window.__want).forEach(k => { v += (TILE_STATS[k] - keep[k]) * window.__want[k]; });
+            Object.assign(TILE_STATS, keep);
+            playerHP = hp[0]; maxPlayerHP = hp[1];
+            return v;
+        };
+        applyReward(offer.map(r => [value(r), r]).sort((a, b) => b[0] - a[0])[0][1]);
+    }`);
+
+    // diminishing returns: raw gains are remembered, the stat is redrawn from them
+    world.g(`window.__soft = function (start) {
+        const R = window.__R;
+        if (start) { window.__base = Object.assign({}, TILE_STATS); window.__raw = Object.assign({}, TILE_STATS); window.__shown = Object.assign({}, TILE_STATS); return; }
+        if (!R.soft) return;
+        ['sword', 'shield', 'heart', 'energy', 'ult_dmg', 'skull_dmg', 'skull_self_dmg'].forEach(k => {
+            window.__raw[k] += TILE_STATS[k] - window.__shown[k];
+            const b = Math.max(1, window.__base[k]), gain = (window.__raw[k] - b) / b;
+            TILE_STATS[k] = window.__shown[k] = gain <= 1 ? window.__raw[k] : Math.round(b * (1 + Math.pow(gain, R.soft)));
+        });
+    }`);
+
+    async function fight() {
+        for (let turns = 0, guard = 0; guard < 3000; guard++) {
+            if (world.g('currentState !== STATE.PLAYING')) return { turns };
+            if (turns >= MAX_TURNS) return { turns, stuck: true };
+            if (world.g('!isPlayerTurn || isProcessing')) { await world.tick(500); continue; }
+            turns++;
+            if (world.g('ultCharge >= 100')) { world.g('useUltimate()'); await world.settle(30000); continue; }
+            if (think) await world.tick(think);
+            if (world.g('currentState !== STATE.PLAYING || !isPlayerTurn || isProcessing')) continue;
+            const m = world.g('findBestMove()');
+            if (!m) { await world.tick(1000); continue; }
+            const tiles = world.g('tiles');
+            world.g('handleInputStart')(tiles[m.index]);
+            world.g('handleInputStart')(tiles[m.target]);
+            await world.settle(30000);
+        }
+        return { turns: MAX_TURNS, stuck: true };
+    }
+
+    async function run(cls, n) {
+        world.g('Math.random = (function () { let s = ' + (n * 104729 + 17) + '; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })()');
+        world.g('if (typeof activeCharacter !== "undefined" && activeCharacter) activeCharacter.level = ' + heroLvl);
+        await startSolo(world, cls, { level: 1 });
+        world.g('__soft(true)');
+        const log = [];
+        let picks = 0, end = 'limit';
+        for (let floor = 1; floor <= maxFloor; floor++) {
+            if (floor > 1) {
+                world.g('playerHP = Math.min(maxPlayerHP, playerHP + Math.ceil((maxPlayerHP - playerHP) * LEVEL_CLEAR_HEAL_PERCENT)); level = ' + floor);
+                if (R.carry !== undefined) world.g('playerArmor = Math.floor(playerArmor * ' + R.carry + ')');
+                world.g('startLevel()');
+            }
+            if (R.hpPow) world.g('maxEnemyHP = enemyHP = Math.round(maxEnemyHP * ' + Math.pow(R.hpPow, Math.max(0, floor - (R.from || 1))) + ')');
+            const f = await fight();
+            await world.tick(3000); // winLevel / gameOver
+            const won = world.g('enemyHP <= 0 && playerHP > 0');
+            log.push(Object.assign({ floor, won, turns: f.turns, hp: world.g('Math.max(0, playerHP) / maxPlayerHP'), armor: world.g('playerArmor'), maxHP: world.g('maxPlayerHP') }, world.g('Object.assign({}, TILE_STATS)')));
+            if (!won) { end = f.stuck ? 'kilit' : 'öldü'; break; }
+            const give = R.picks ? R.picks + (floor % 5 === 0 ? 1 : 0) : world.g('rewardPicksLeft');
+            log[log.length - 1].picks = give;
+            picks += give;
+            for (let i = 0; i < give; i++) { world.g('__pick(' + smart + ')'); world.g('__soft()'); }
+            status.textContent = cls + ' · koşu ' + (n + 1) + ' · kat ' + floor + ' · ' + Math.round((performance.now() - t0) / 1000) + ' sn';
+        }
+        return { cls, end, floor: log.filter(x => x.won).length, picks, log };
+    }
+
+    const t0 = performance.now(), out = [];
+    for (const cls of classes) for (let n = 0; n < runs; n++) {
+        const r = await run(cls, n), x = r.log[r.log.length - 1];
+        out.push(r);
+        table.insertAdjacentHTML('beforeend', `<tr><td>${cls}</td><td>${n + 1}</td><td><b>${r.floor}</b></td><td>${r.end}</td><td>${x.armor} / ${x.maxHP}</td><td>${x.sword}</td><td>${x.shield}</td><td>${x.energy}</td><td>${x.ult_dmg}</td><td>${r.picks}</td></tr>`);
+    }
+    const floors = out.map(r => r.floor).sort((a, b) => a - b);
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+    const at = f => {
+        const L = out.map(r => r.log[f - 1]).filter(Boolean);
+        return L.length ? `kat ${f}: ${L.length} koşu · ${avg(L.map(x => x.turns)).toFixed(1)} tur · can %${Math.round(avg(L.map(x => x.hp)) * 100)} · zırh ${Math.round(avg(L.map(x => x.armor)))} (max can ${Math.round(avg(L.map(x => x.maxHP)))}) · kalkan ${avg(L.map(x => x.shield)).toFixed(0)} · enerji ${avg(L.map(x => x.energy)).toFixed(0)} · ult ${avg(L.map(x => x.ult_dmg)).toFixed(0)} · ödül ${avg(L.map(x => x.picks || 0)).toFixed(1)}` : `kat ${f}: kimse gelemedi`;
+    };
+    const summary = `Ulaşılan kat: en az ${floors[0]} · ortanca ${floors[floors.length >> 1]} · en çok ${floors[floors.length - 1]} · sınıra (${maxFloor}) gelen ${out.filter(r => r.end === 'limit').length}/${out.length} · kilit ${out.filter(r => r.end === 'kilit').length}\n`
+        + classes.map(c => c + ' ' + out.filter(r => r.cls === c).map(r => r.floor).join('/')).join(' · ') + '\n'
+        + [1, 5, 10, 15, 20, 30, 40, 50, 60].filter(f => f <= maxFloor).map(at).join('\n');
+    document.getElementById('summary').textContent = summary;
+    status.textContent = 'Bitti: ' + Math.round((performance.now() - t0) / 1000) + ' sn · ' + JSON.stringify(R) + ' ' + (P.get('pre') || '');
+    window.__RUNS__ = { out, summary };
+})().catch(e => { document.getElementById('status').textContent = 'HATA: ' + (e && e.stack || e); window.__RUNS__ = { error: String(e && e.stack || e) }; });
+</script>
+</body>
+</html>

@@ -101,3 +101,43 @@ Co-op düşman canı da artık aynı formülü kullanıyor (+ co-op çarpanı ×
 - Sınıf farkı %55-69 iken şimdi **%81-91**. Büyü okulları: Ateş %88, Buz %85, Arkan %81.
 - Ölçüm ekipmansızdır. Geç bosslardaki %57-66'yı ekipman ve yetenekler yükseltir.
 - Sınıf başına 80 savaş var; ±%5'lik farklar gürültü olabilir.
+
+---
+
+# Uzun koşular (2026-11-30): ölçüm ve öneri, henüz uygulanmadı
+
+Sorun (kullanıcıdan): ödüller biriktikçe kalkan, enerji ve ulti çok güçleniyor, koşu hiç bitmiyor.
+
+Araç: `tests/balance-run.html`. Gerçek oyunda kat kat ilerler, ödülleri biriktirir. Fikirler `rules=` ile yalnızca orada denenir. 4 sınıf × 3 koşu, en fazla 60 kat, ekipmansız; bot kalkan/enerji/ulti ödüllerini tercih eder. Örnek sayısı küçük: kesin ayar için `runs` artırılmalı.
+
+## Sebepler
+1. **Zırh katlar arasında sıfırlanmıyor, sınırı yok.** Yalnızca `resetGame` sıfırlıyor.
+2. **Rahat kazanan daha çok ödül alıyor** (tam can: 3). Zırh canı koruduğu için hep 3-4 ödül geliyor.
+3. **Enerjinin sınırı yok.** 40. katta ~95: tek üçlü eşleşme ultiyi dolduruyor.
+4. **Düşman düz, oyuncu birkaç yönden birden güçleniyor.** Savaşlar ilerledikçe kısalıyor (10. kat 6,4 tur, 30. kat 2,7 tur).
+
+## Denemeler (kahraman Sv. 10, aksi yazmıyorsa)
+
+| Kural | Ortanca kat | 60. kata gelen |
+|---|---|---|
+| Her kat başında zırh sıfır, zırh en fazla maks. can kadar | 22 | 5/12 |
+| Kat başına 1 ödül (boss +1) | 60 | 7/12 |
+| Enerji en fazla 34 | 60 | 6/12 |
+| Azalan getiri (üs 0,5) | 60 | 8/12 |
+| Düşman canı ve hasarı baştan beri kat başına ×1,06 | 12 | 0/12 (zırh 1.400'ü aşıyor) |
+| Zırhın %25'i taşınır + zırh en fazla canın %75'i + 1 ödül + enerji en fazla 30 | 19 | 4/12 |
+| **A:** temel kurallar¹, ödül sayısı bugünkü gibi, 10. kattan sonra ×1,03 | 23 | 0/12 |
+| **B:** temel kurallar¹, ödül sayısı bugünkü gibi, 10. kattan sonra ×1,05 | 22 (Sv. 40: 34) | 0/12 |
+| **C (öneri):** B + kat başına sabit 2 ödül (boss +1) | **24** (Sv. 40: 35; Sv. 10 rastgele seçim: 9) | **0/12** |
+| **D:** azalan getiri yok, 2 ödül, 10. kattan sonra ×1,06 | 26 | 0/12 |
+
+¹ Zırhın %25'i taşınır, zırh en fazla maks. canın %75'i, enerji en fazla 30, azalan getiri üssü 0,6.
+
+Bugünkü sistem (Sv. 10, 8 koşu, en fazla 40 kat): 7/8 sınıra ulaştı. Sv. 40 (12 koşu, 60 kat): 8/12.
+
+Azalan getiri formülü (`b` = koşu başındaki değer, `g` = kazanılan / `b`): `g ≤ 1` ise tam; sonrası `b × (1 + g^0,6)`. Kartta gerçek etki ("12 → 14") gösterilmeli.
+
+## Uygulamadan önce
+- Uygulanacak kurallarla daha çok koşu, bütün sınıflar, ekipmanlı kahraman.
+- Co-op aynı kurallarla ölçülmeli (kendi zırh, enerji ve düşman kodu var). PvP zırhı ayrı.
+- Erken ölümler (3-8. kat) ayrıca incelenmeli: bunlar yeni kurallardan değil, bugün de var.

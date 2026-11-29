@@ -722,6 +722,39 @@ async function sellItem(itemId) {
     return true;
 }
 
+// Sells or scraps many items (inventory.js's bulk mode): one sell_item /
+// scrap_item call per item, so the server checks every single one (worn,
+// locked, listed, level), a few at a time. One that fails doesn't stop the
+// rest; the list is then read again, since a call whose answer got lost
+// may still have gone through. Returns { done, failed, gained }.
+async function disposeItems(kind, ids, onProgress) {
+    const fn = kind === 'scrap' ? 'scrap_item' : 'sell_item';
+    const queue = ids.slice(), gone = [], out = { done: 0, failed: 0, gained: 0 };
+    const worker = async () => {
+        while (queue.length) {
+            const id = queue.shift();
+            try {
+                const { data, error } = await sb.rpc(fn, { p_item_id: id });
+                if (error) throw new Error(error.message);
+                gone.push(id);
+                out.done++;
+                out.gained += data || 0;
+            } catch (e) {
+                console.error(fn + ' failed:', e.message);
+                out.failed++;
+            }
+            if (onProgress) onProgress(out.done + out.failed, ids.length);
+        }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    currentOwnedItems = currentOwnedItems.filter(it => gone.indexOf(it.id) === -1);
+    try {
+        await fetchWallet();
+        if (out.failed) await fetchOwnedItems();
+    } catch (e) { console.error('refresh after ' + fn + ':', e.message); }
+    return out;
+}
+
 // Rerolls a procedural item (grey/white/blue only) one rarity tier up -
 // same reasoning as purchase_item for why this rolls server-side
 // (upgrade_item, security definer) rather than the client supplying its own
