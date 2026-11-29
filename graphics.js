@@ -360,7 +360,15 @@ function cgTextureFromSVG(svg) {
     if (cgSvgTextures.has(svg)) return cgSvgTextures.get(svg);
     const p = new Promise((resolve, reject) => {
         const img = new Image();
-        img.onload = () => { const tex = PIXI.Texture.from(img); tex.source.scaleMode = 'linear'; resolve(tex); };
+        img.onload = () => {
+            const tex = PIXI.Texture.from(img);
+            tex.source.scaleMode = 'linear';
+            // the browser only draws an SVG's pixels when it is uploaded: do
+            // that here, one part per load event, instead of a whole
+            // figure's dozen parts in the first frame that shows it
+            try { if (cgShared.renderer && !cgShared.lost) cgShared.renderer.texture.initSource(tex.source); } catch (e) { /* uploaded at first render then */ }
+            resolve(tex);
+        };
         img.onerror = reject;
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });

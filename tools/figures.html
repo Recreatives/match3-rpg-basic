@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karakter sayfası</title>
+<!-- Dev tool: every painted figure (avatar.js) on the arena backdrops
+     (scenery.js), big enough to judge. Serve the repo root, open
+     /tools/figures.html?set=heroes|women|geared|monsters|bosses|one
+     size=220 (px, height of a figure)   bg=crypt|moss|ember|abyss
+     set=one&cls=mage shows one hero huge. -->
+<style>
+  body { margin: 0; background: #0c0e16; color: #d8d2c4; font: 12px system-ui; }
+  #stage { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2px; padding: 8px; box-sizing: border-box; min-height: 100vh; align-content: flex-start; }
+  .scenery-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  figure { position: relative; margin: 0; text-align: center; }
+  figure img { display: block; }
+  figcaption { text-shadow: 0 1px 3px #000, 0 0 4px #000; }
+</style></head><body><div id="stage"></div>
+<script>
+const t = s => s;
+for (const f of ['scenery', 'avatar', 'avatar-art', 'catalog', 'items', 'hero']) document.write('<script src="' + f + '.js?t=' + Date.now() + '"><\/script>');
+</script>
+<script>
+const P = new URLSearchParams(location.search), set = P.get('set') || 'heroes', size = +(P.get('size') || 220), bg = P.get('bg') || 'crypt';
+const stage = document.getElementById('stage');
+const CLS = Object.keys(HERO_STARTER);
+const LOOK = (g, i) => ({ gender: g, skin: [1, 0, 2, 3, 1, 0, 4, 1, 2, 0][i % 10], hair: g === 'f' ? ['long', 'braid', 'bun', 'bob'][i % 4] : ['short', 'long', 'topknot', 'shaved'][i % 4], hairColor: i % 6, beard: g === 'f' ? 'none' : ['stubble', 'full', 'none', 'braided'][i % 4], eyes: i % 5, face: ['oval', 'square', 'angular'][i % 3] });
+function show(spec, name, px) {
+  const fig = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption');
+  img.height = px || size;
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avPaint(spec).portrait);
+  cap.textContent = name;
+  fig.append(img, cap);
+  stage.appendChild(fig);
+}
+// the best-looking catalog piece a class may wear in each slot
+function geared(cls, rarity) {
+  const worn = {};
+  Object.keys(CATALOG_BASES).forEach(id => { const d = CATALOG_BASES[id]; if (d.vis && (!d.cls || !d.cls.length || d.cls.indexOf(cls) !== -1)) worn[d.slot] = { base_id: id, slot: d.slot, rarity, rolled_stats: {}, equipped_slot: d.slot }; });
+  return Object.values(worn);
+}
+if (set === 'heroes' || set === 'women') CLS.forEach((c, i) => show(heroSpecFor(c, LOOK(set === 'women' ? 'f' : 'm', i), []), c));
+if (set === 'geared') CLS.forEach((c, i) => show(heroSpecFor(c, LOOK(i % 2 ? 'f' : 'm', i), geared(c, i % 2 ? 'orange' : 'yellow')), c));
+if (set === 'monsters') [1, 6, 11, 16, 26].forEach(L => ['normal', 'armored', 'swift', 'drain'].forEach(k => show(avMonsterSpec(k, L), k + ' ' + L)));
+if (set === 'bosses') [5, 10, 15, 20, 25, 30, 35, 40].forEach(L => show(avMonsterSpec('boss', L), 'boss ' + L));
+if (set === 'one') show(P.get('monster') ? avMonsterSpec(P.get('monster'), +(P.get('level') || 1)) : heroSpecFor(P.get('cls') || 'warrior', LOOK(P.get('g') || 'm', 0), P.get('gear') ? geared(P.get('cls') || 'warrior', P.get('gear')) : []), '', innerHeight - 30);
+sceneryMount(stage, bg);
+</script></body></html>

@@ -40,6 +40,21 @@ function avMix(c, t, amt) {
 const avLight = (c, a) => avMix(c, '#ffffff', a);
 const avDark = (c, a) => avMix(c, '#000000', a);
 
+const AV_LIGHT = '<filter id="avlit" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">'
+    + '<feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="linear" slope="8" intercept="-7"/></feComponentTransfer>'
+    // the area inside the ink line, with a smooth edge (an erode left steps)
+    + '<feGaussianBlur in="solid" stdDeviation="1.8" result="soft"/><feComponentTransfer in="soft" result="in"><feFuncA type="linear" slope="13" intercept="-11.9"/></feComponentTransfer>'
+    // shade: what is left of the shape when it is moved up and to the front
+    + '<feOffset in="in" dx="4.5" dy="-4.5" result="up"/><feComposite in="in" in2="up" operator="out" result="low"/><feGaussianBlur in="low" stdDeviation="2.2" result="lowb"/>'
+    + '<feFlood flood-color="#070a1c" flood-opacity=".62"/><feComposite in2="lowb" operator="in"/><feComposite in2="in" operator="in" result="shade"/>'
+    // the warm key light on the opposite edge
+    + '<feOffset in="in" dx="-2.2" dy="2.4" result="dn"/><feComposite in="in" in2="dn" operator="out" result="hi"/><feGaussianBlur in="hi" stdDeviation=".8" result="hib"/>'
+    + '<feFlood flood-color="#ffe6b8" flood-opacity=".62"/><feComposite in2="hib" operator="in"/><feComposite in2="in" operator="in" result="key"/>'
+    // the cool rim along the back
+    + '<feOffset in="in" dx="1.5" dy=".4" result="fw"/><feComposite in="in" in2="fw" operator="out" result="edge"/><feGaussianBlur in="edge" stdDeviation=".45" result="edgeb"/>'
+    + '<feFlood flood-color="#a9cdff" flood-opacity=".6"/><feComposite in2="edgeb" operator="in"/><feComposite in2="in" operator="in" result="rim"/>'
+    + '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="key"/><feMergeNode in="rim"/></feMerge></filter>';
+
 // One painting session: a pen bound to the body's proportions plus the
 // gradient definitions the drawing needed (collected, then emitted in <defs>).
 function avSession(P) {
@@ -54,10 +69,10 @@ function avSession(P) {
         },
         metal(c) {
             const id = 'm' + c.replace('#', '');
-            if (!defs[id]) defs[id] = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${avLight(c, 0.75)}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${avDark(c, 0.6)}"/></linearGradient>`;
+            if (!defs[id]) defs[id] = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${avLight(c, 0.8)}"/><stop offset=".26" stop-color="${avLight(c, 0.2)}"/><stop offset=".5" stop-color="${avDark(c, 0.42)}"/><stop offset=".57" stop-color="${avLight(c, 0.34)}"/><stop offset=".78" stop-color="${avDark(c, 0.22)}"/><stop offset="1" stop-color="${avDark(c, 0.68)}"/></linearGradient>`;
             return `url(#${id})`;
         },
-        cloth(c) { return S.lin(avLight(c, 0.12), avDark(c, 0.45)); },
+        cloth(c) { return S.lin(avLight(c, 0.2), avDark(c, 0.5)); },
         skin(sk) { return S.radial(sk[0], sk[1]); },
         radial(c1, c2) {
             const id = 'r' + (c1 + c2).replace(/#/g, '');
@@ -71,7 +86,15 @@ function avSession(P) {
         ell: (x, y, rx, ry, fill, sw) => `<ellipse cx="${avN(x)}" cy="${avN(y)}" rx="${avN(rx)}" ry="${avN(ry)}" fill="${fill}" ${st(sw)}/>`,
         glow: (x, y, r, color, op) => `<circle cx="${avN(x)}" cy="${avN(y)}" r="${avN(r)}" fill="${color}" fill-opacity="${op === undefined ? 0.45 : op}" filter="url(#avblur)"/>`,
         rot: (svg, deg, x, y) => `<g transform="rotate(${deg} ${avN(x)} ${avN(y)})">${svg}</g>`,
-        defs: () => '<filter id="avblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' + Object.values(defs).join(''),
+        // One piece (a limb, a pauldron, a helmet...) under the scene's light:
+        // warm from the front and above, shade on the back and below, a thin
+        // cool rim that lifts it off a dark backdrop. Works on the piece's
+        // solid shape just inside its ink line; glows are left alone. Baked
+        // into the texture with the rest of the painting - no cost per frame,
+        // but it triples the one-time cost of a figure (~15 -> ~45ms on a
+        // desktop), so low graphics (weak phones) goes without.
+        lit: svg => (!svg ? '' : typeof cgLowGraphics !== 'undefined' && cgLowGraphics ? svg : `<g filter="url(#avlit)">${svg}</g>`),
+        defs: () => AV_LIGHT + '<filter id="avblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' + Object.values(defs).join(''),
     };
     return S;
 }
@@ -247,6 +270,20 @@ function avArm(P, side) {
     return { side, pose, ax, ay, ex, ey, hx, hy, wx: hx - dx / dl * 4, wy: hy - dy / dl * 4, fdx: dx / dl, fdy: dy / dl, f: side === 'L' ? 0.92 : 1 };
 }
 
+// A hand in the forearm's own direction. The palm goes under what the hand
+// holds and the fingers over it, so a weapon is gripped, not stuck on.
+function avHandAt(S, A, svg) {
+    return `<g transform="translate(${avN(A.hx)} ${avN(A.hy)}) rotate(${avN(Math.atan2(A.fdy, A.fdx) * 180 / Math.PI)}) scale(${avN(S.P.k * A.f * 100) / 100})">${svg}</g>`;
+}
+function avPalm(S, A, fill) {
+    return avHandAt(S, A, S.path('M-5.2 -3.9 Q-1 -5.9 3.6 -4.9 Q6.4 -3 6.2 0.4 Q5.8 4.4 2.6 5.1 Q-1.6 5.8 -5.2 4 Z', fill, S.P.ol * 0.85));
+}
+function avFingers(S, A, fill) {
+    let s = '';
+    for (let i = 0; i < 4; i++) s += S.path(`M0.4 ${avN(-4.9 + i * 2.35)} Q3.4 ${avN(-5.7 + i * 2.35)} 6.4 ${avN(-4.6 + i * 2.2)} Q7.5 ${avN(-3.5 + i * 2.2)} 6.2 ${avN(-2.6 + i * 2.25)} Q3.2 ${avN(-2.1 + i * 2.35)} 0.6 ${avN(-2.6 + i * 2.35)} Z`, fill, S.P.ol * 0.42);
+    return avHandAt(S, A, s + S.path('M-3.6 -4.4 Q0.4 -7.4 3.8 -5.6 Q4.6 -4.2 3 -3.5 Q0.2 -3.4 -2.4 -2 Z', fill, S.P.ol * 0.5));
+}
+
 function avLimbAt(A, t) {
     return t <= 0.5 ? [A.ax + (A.ex - A.ax) * t / 0.5, A.ay + (A.ey - A.ay) * t / 0.5]
         : [A.ex + (A.wx - A.ex) * (t - 0.5) / 0.5, A.ey + (A.wy - A.ey) * (t - 0.5) / 0.5];
@@ -313,14 +350,18 @@ function avFace(S, look) {
     s += S.flat(`M${avN(hx - r * 0.95)} ${avN(hy - r * 0.1)} Q${avN(hx - r * 1.0)} ${avN(hy - r * 1.05)} ${avN(hx - r * 0.1)} ${avN(hy - r * 1.08)} Q${avN(hx - r * 0.35)} ${avN(hy)} ${avN(hx - r * 0.2)} ${avN(hy + r * 0.75)} Q${avN(hx - r * 0.7)} ${avN(hy + r * 0.55)} ${avN(hx - r * 0.95)} ${avN(hy - r * 0.1)} Z`, '#000', 0.16);
     // ear on the back half of the head
     s += S.path(`M${avN(hx - r * 0.34)} ${avN(hy - r * 0.02)} Q${avN(hx - r * 0.62)} ${avN(hy - r * 0.12)} ${avN(hx - r * 0.6)} ${avN(hy + r * 0.24)} Q${avN(hx - r * 0.55)} ${avN(hy + r * 0.48)} ${avN(hx - r * 0.3)} ${avN(hy + r * 0.44)}`, S.skin(skin), P.ol * 0.6);
+    // sockets under the brow, the side of the nose, a lit cheekbone
+    s += S.flat(`M${avN(hx + r * 0.06)} ${avN(hy - r * 0.16)} Q${avN(hx + r * 0.36)} ${avN(hy - r * 0.3)} ${avN(hx + r * 0.62)} ${avN(hy - r * 0.08)} Q${avN(hx + r * 0.4)} ${avN(hy + r * 0.3)} ${avN(hx + r * 0.08)} ${avN(hy + r * 0.14)} Z`, skin[1], 0.6);
+    s += S.flat(`M${avN(hx + r * 0.66)} ${avN(hy - r * 0.12)} L${avN(hx + r * 0.84)} ${avN(hy + r * 0.42)} L${avN(hx + r * 0.62)} ${avN(hy + r * 0.4)} Z`, skin[1], 0.65);
+    s += S.flat(`M${avN(hx + r * 0.1)} ${avN(hy + r * 0.28)} Q${avN(hx + r * 0.34)} ${avN(hy + r * 0.16)} ${avN(hx + r * 0.56)} ${avN(hy + r * 0.32)} Q${avN(hx + r * 0.34)} ${avN(hy + r * 0.42)} ${avN(hx + r * 0.1)} ${avN(hy + r * 0.28)} Z`, avLight(skin[0], 0.3), 0.5);
     // eyes: the near one full, the far one narrow by the nose; stern brows
     const ey = hy + r * 0.08, iris = AV_EYE_COLORS[look.eyes | 0] || look.eyeColor || '#3a2a1c';
     const thick = look.brows === 'thick' ? 1.7 : 1, arched = look.brows === 'arched';
     const brow = AV_HAIR_COLORS[look.hairColor || 0] === '#e6e2da' ? '#8a8578' : AV_INK;
-    [[0.34, 0.2, 1], [0.8, 0.11, 0.7]].forEach(([o, w0, sc]) => {
+    [[0.34, 0.22, 1.25], [0.8, 0.12, 0.9]].forEach(([o, w0, sc]) => {
         const x = hx + r * o, w = r * w0;
         s += S.path(`M${avN(x - w)} ${avN(ey)} Q${avN(x)} ${avN(ey - r * 0.12 * sc)} ${avN(x + w)} ${avN(ey + r * 0.01)} Q${avN(x)} ${avN(ey + r * 0.09 * sc)} ${avN(x - w)} ${avN(ey)} Z`, '#f4efe6', P.ol * 0.42);
-        s += S.circle(x + w * 0.35, ey, r * 0.07 * (sc > 0.8 ? 1 : 0.85), iris, 0);
+        s += S.circle(x + w * 0.35, ey, r * 0.085 * (sc > 1 ? 1 : 0.85), iris, 0) + S.circle(x + w * 0.5, ey - r * 0.03, r * 0.026, '#fff', 0);
         if (f) s += S.line(`M${avN(x + w)} ${avN(ey)} l${avN(r * 0.07)} ${avN(-r * 0.07)}`, AV_INK, P.ol * 0.45);
         s += S.line(f || arched ? `M${avN(x - w)} ${avN(ey - r * 0.18)} Q${avN(x)} ${avN(ey - r * (arched ? 0.36 : 0.27))} ${avN(x + w * 1.1)} ${avN(ey - r * 0.2)}`
                       : `M${avN(x - w * 1.2)} ${avN(ey - r * 0.27)} L${avN(x + w * 1.1)} ${avN(ey - r * 0.18)}`, brow, (f ? P.ol * 0.5 : P.ol * 0.9) * thick);
@@ -382,69 +423,6 @@ function avRaceFace(S, look, skin) {
     return s;
 }
 
-// --- MONSTERS ----------------------------------------------------------------------
-// Every monster is painted like a hero (same bodies, same gear painters):
-// a race for the face and skin, a gear set per monster type, and a
-// variant by floor - the floor's color theme (crypt / moss / ember / abyss,
-// every 5 floors, like the backdrop) and heavier, more ornate gear every
-// 10 floors.
-const AV_MONSTER_THEMES = {
-    crypt: { cloth: '#4a4650', metal: '#8a8f96', trim: '#b8a070', glow: '#ff5a3a' },
-    moss: { cloth: '#3a4a2a', metal: '#6a7a5a', trim: '#9aa04a', glow: '#9aff4a' },
-    ember: { cloth: '#5a2a1a', metal: '#7a4a3a', trim: '#ff8a2a', glow: '#ffb02a' },
-    abyss: { cloth: '#2a1a3a', metal: '#4a3a6a', trim: '#b05cff', glow: '#c07aff' },
-};
-function avMonsterSpec(type, level) {
-    const spec = avMonsterSpecBase(type, level);
-    // no two floors' monsters quite alike: build, face, scars / paint and a
-    // shade of the race's skin vary with the floor (deterministic)
-    const L = Math.max(1, level | 0), v = (L * 37 + type.length * 11 + 7) % 997;
-    const builds = type === 'swift' ? ['lean', 'lean', 'average'] : type === 'boss' ? ['broad', 'broad', 'average'] : ['lean', 'average', 'broad'];
-    Object.assign(spec, { build: builds[v % 3], face: AV_FACES[(v >> 2) % 3], nose: AV_NOSES[(v >> 3) % 3], brows: AV_BROWS[(v >> 4) % 3],
-        marks: ['none', 'scar', 'paint', 'tattoo', 'scar'][(v >> 5) % 5], paint: ['#8e1b1b', '#1a1a1a', '#2a4a8a'][(v >> 6) % 3] });
-    if (spec.skinTone) { const k = ((v >> 7) % 3 - 1) * 0.12; spec.skinTone = [k >= 0 ? avLight(spec.skinTone[0], k) : avDark(spec.skinTone[0], -k), k >= 0 ? avLight(spec.skinTone[1], k) : avDark(spec.skinTone[1], -k)]; }
-    return spec;
-}
-function avMonsterSpecBase(type, level) {
-    const L = Math.max(1, level | 0);
-    const themes = ['crypt', 'moss', 'ember', 'abyss'];
-    const T = AV_MONSTER_THEMES[themes[Math.floor((L - 1) / 5) % themes.length]];
-    const tier = L <= 10 ? 1 : L <= 25 ? 2 : 3;
-    const pick = list => list[Math.min(list.length - 1, Math.floor((L - 1) / 10))];
-    const g = (slot, style, color, extra) => Object.assign({ slot, style, tier, color, trim: T.trim, glow: tier >= 2 ? T.glow : undefined }, extra || {});
-    if (type === 'armored') {
-        // a dead knight: sealed plate, a tower shield, the eye slit burning
-        return { cls: 'warrior', race: 'undead', gender: 'm', skinTone: ['#d8d2c0', '#8a8270'], hair: 'shaved', beard: 'none', charKey: 'monster_armored',
-            gear: { helmet: g('helmet', 'greathelm', T.metal, { glow: T.glow }), chest: g('chest', 'plate', T.metal, { tabard: T.cloth }), shoulders: g('shoulders', pick(['plate', 'spiked']), T.metal),
-                gloves: g('gloves', 'gauntlet', T.metal), legs: g('legs', 'plate', T.metal), boots: g('boots', 'plate', T.metal),
-                weapon: g('weapon', pick(['sword', 'mace', 'sword']), '#b8c0c8'), offhand: g('offhand', 'tower', T.metal) } };
-    }
-    if (type === 'swift') {
-        // a ghoul stalker: hooded, lean, twin blades
-        return { cls: 'rogue', race: 'ghoul', gender: 'm', skinTone: ['#9a96a8', '#4a4658'], eyeGlow: '#ffe04a', hair: 'shaved', beard: 'none', charKey: 'monster_swift',
-            gear: { helmet: g('helmet', 'hood', T.cloth), chest: g('chest', 'leather', T.cloth), legs: g('legs', 'leather', '#2a2430'), boots: g('boots', 'leather', '#2a2020'),
-                gloves: g('gloves', 'leather', '#3a2a2a'), belt: g('belt', 'sash', T.trim), weapon: g('weapon', 'dagger', '#c9d2dc'), offhand: g('offhand', 'dagger', '#c9d2dc') } };
-    }
-    if (type === 'drain') {
-        // a lich: robed, cowled, a staff and a soul lantern
-        return { cls: 'necromancer', race: 'lich', gender: 'm', skinTone: ['#a8b4b8', '#4a5860'], eyeGlow: T.glow, hair: 'shaved', beard: 'none', charKey: 'monster_drain',
-            gear: { helmet: g('helmet', 'cowl', T.cloth), chest: g('chest', 'robe', T.cloth), boots: g('boots', 'cloth', '#1a1a1a'), belt: g('belt', 'sash', T.trim),
-                weapon: g('weapon', 'staff', '#3a2a3a', { glow: T.glow }), offhand: g('offhand', 'lantern', T.metal, { glow: T.glow }), amulet: g('amulet', 'pendant', T.glow, { glow: T.glow }) } };
-    }
-    if (type === 'boss') {
-        // a demon warlord: horns, spiked plate, a cape and a great double axe
-        return { cls: 'berserker', race: 'demon', gender: 'm', skinTone: ['#b8503a', '#5a1a0a'], eyeGlow: '#ffd24a', hair: 'shaved', beard: 'none', charKey: 'monster_boss', sizeBoost: 1.14,
-            gear: { chest: g('chest', pick(['leather', 'mail', 'plate']), T.metal, { cape: T.cloth, tier: Math.max(2, tier) }), shoulders: g('shoulders', 'spiked', T.metal, { tier: Math.max(2, tier) }),
-                gloves: g('gloves', 'gauntlet', T.metal), legs: g('legs', 'plate', T.metal), boots: g('boots', 'plate', T.metal), belt: g('belt', 'leather', '#3a2010'),
-                weapon: g('weapon', 'axe', '#8a8f96', { double: true, tier: Math.max(2, tier), glow: T.glow }), amulet: g('amulet', 'pendant', T.glow, { glow: T.glow }) } };
-    }
-    // an orc brute: tusks, crude leather, a club that gets meaner by floor
-    return { cls: 'warrior', race: 'orc', gender: 'm', skinTone: ['#7e9a5a', '#3a5222'], hair: 'topknot', hairColor: 0, beard: 'none', charKey: 'monster_normal',
-        gear: { chest: g('chest', pick(['leather', 'leather', 'mail']), '#5a3a22'), legs: g('legs', 'leather', '#3a2a1a'), boots: g('boots', 'leather', '#3a2616'),
-            belt: g('belt', 'leather', '#4a3020', { pouch: true }), shoulders: L > 10 ? g('shoulders', 'spiked', T.metal) : undefined,
-            weapon: g('weapon', pick(['mace', 'axe', 'hammer']), '#8a8f96') } };
-}
-
 function avHairBack(S, look) {
     const P = S.P, hx = P.headX, hy = P.hy, r = P.hr, c = AV_HAIR_COLORS[look.hairColor || 0], fill = S.lin(avLight(c, 0.15), avDark(c, 0.35));
     const st = look.hair;
@@ -466,7 +444,12 @@ function avHairFront(S, look) {
     const fringe = P.female
         ? `Q${avN(hx + r * 0.75)} ${avN(hy - r * 0.6)} ${avN(hx + r * 0.2)} ${avN(hy - r * 0.55)} Q${avN(hx - r * 0.35)} ${avN(hy - r * 0.35)} ${avN(hx - r * 0.45)} ${avN(hy + r * 0.3)}`
         : `Q${avN(hx + r * 0.6)} ${avN(hy - r * 0.75)} ${avN(hx + r * 0.15)} ${avN(hy - r * 0.68)} Q${avN(hx - r * 0.3)} ${avN(hy - r * 0.6)} ${avN(hx - r * 0.4)} ${avN(hy - r * 0.05)}`;
-    return S.path(`M${avN(hx - r * 1.0)} ${avN(hy + r * 0.1)} Q${avN(hx - r * 1.12)} ${avN(hy - r * 1.2)} ${avN(hx + r * 0.05)} ${avN(hy - r * 1.24)} Q${avN(hx + r * 1.02)} ${avN(hy - r * 1.14)} ${avN(hx + r * 0.95)} ${avN(hy - r * 0.35)} ${fringe} Q${avN(hx - r * 0.6)} ${avN(hy + r * 0.3)} ${avN(hx - r * 1.0)} ${avN(hy + r * 0.1)} Z`, fill);
+    let s = S.path(`M${avN(hx - r * 1.0)} ${avN(hy + r * 0.1)} Q${avN(hx - r * 1.12)} ${avN(hy - r * 1.2)} ${avN(hx + r * 0.05)} ${avN(hy - r * 1.24)} Q${avN(hx + r * 1.02)} ${avN(hy - r * 1.14)} ${avN(hx + r * 0.95)} ${avN(hy - r * 0.35)} ${fringe} Q${avN(hx - r * 0.6)} ${avN(hy + r * 0.3)} ${avN(hx - r * 1.0)} ${avN(hy + r * 0.1)} Z`, fill);
+    for (let i = 0; i < 5; i++) { // strands combed back from the brow
+        const x = 0.68 - i * 0.26, dark = i % 2;
+        s += S.line(`M${avN(hx + r * x)} ${avN(hy - r * (0.84 - i * 0.02))} Q${avN(hx + r * (x - 0.3))} ${avN(hy - r * 1.1)} ${avN(hx + r * (x - 0.62))} ${avN(hy - r * (0.86 - i * 0.14))}`, dark ? avDark(c, 0.55) : avLight(c, 0.42), r * 0.05, dark ? 0.75 : 0.6);
+    }
+    return s;
 }
 function avBeard(S, look) {
     if (S.P.female || !look.beard || look.beard === 'none') return '';
@@ -647,6 +630,13 @@ const AV_PAINT = {
             let s = S.path(`M${avN(100 - P.sw * 0.56 + P.lean)} ${avN(sy - 5)} Q${avN(100 + P.lean)} ${avN(sy - 13)} ${avN(100 + P.sw * 0.8 + P.lean)} ${avN(sy - 6)} Q${avN(100 + P.sw * 0.98 + P.lean)} ${avN(sy + 4)} ${avN(100 + P.sw * 0.9 + P.lean)} ${avN(sy + 16)} ` +
                 `Q${avN(100 + ww * 1.7)} ${avN(wy + 22)} ${avN(100 + ww * 2.7)} ${fy - 14} Q${avN(100 + ww * 0.3)} ${fy - 7} ${avN(100 - ww * 2.9)} ${fy - 14} Q${avN(100 - ww * 1.2)} ${wy} ${avN(100 - P.sw * 0.64 + P.lean)} ${avN(sy + 10)} Z`, body);
             s += S.flat(`M${avN(100 - P.sw * 0.56 + P.lean)} ${avN(sy - 5)} L${avN(100 + P.lean - 2)} ${avN(sy - 11)} Q${avN(100 - 6)} ${wy} ${avN(100 - ww * 0.4)} ${fy - 10} L${avN(100 - ww * 2.9)} ${fy - 14} Q${avN(100 - ww * 1.2)} ${wy} ${avN(100 - P.sw * 0.64 + P.lean)} ${avN(sy + 10)} Z`, '#000', 0.28);
+            // folds falling from the waist: a dark valley and its lit ridge
+            [-2.1, -1.25, -0.45, 0.95, 1.75].forEach((u, i) => {
+                const x0 = 100 + ww * u * 0.3, y0 = wy + 8 + (i % 2) * 10, x1 = 100 + ww * u, y1 = fy - 13;
+                s += S.line(`M${avN(x0)} ${avN(y0)} Q${avN(x0 + (x1 - x0) * 0.3)} ${avN((y0 + y1) / 2)} ${avN(x1)} ${avN(y1)}`, avDark(it.color, 0.62), 2 * k, 0.6)
+                    + S.line(`M${avN(x0 + 2 * k)} ${avN(y0 + 6)} Q${avN(x0 + (x1 - x0) * 0.3 + 2.6 * k)} ${avN((y0 + y1) / 2)} ${avN(x1 + 2.8 * k)} ${avN(y1)}`, avLight(it.color, 0.32), 1.1 * k, 0.5);
+            });
+            s += S.line(`M${avN(100 - ww * 2.78)} ${fy - 18} Q${avN(100 + ww * 0.3)} ${fy - 11} ${avN(100 + ww * 2.56)} ${fy - 18}`, avDark(it.color, 0.6), 3.4 * k, 0.55); // the hem
             // the front opening of the robe
             s += S.line(`M${avN(fx)} ${avN(sy + 2)} Q${avN(fx + 2)} ${wy} ${avN(fx + ww * 0.5)} ${fy - 13}`, it.tier >= 2 ? tr : avDark(it.color, 0.5), (it.tier >= 2 ? 2.4 : 1.4) * k);
             if (it.tier >= 2) s += S.line(`M${avN(100 - ww * 2.85)} ${fy - 15} Q${avN(100 + ww * 0.3)} ${fy - 8} ${avN(100 + ww * 2.62)} ${fy - 15}`, tr, 2.2 * k);
@@ -735,7 +725,9 @@ const AV_PAINT = {
             const A = avArm(P, sd);
             const m = it.style === 'gauntlet' ? S.metal(it.color) : avLeather(S, it.color);
             let s = S.path(avLimbPath(A, 7.4 * k, 7.2 * k, 6.6 * k, 0.72, 1), m);
-            s += S.circle(A.hx, A.hy, 5.3 * k * A.f, m);
+            s += S.path(avLimbPath(A, 8.6 * k, 8.4 * k, 7.6 * k, 0.7, 0.78), m, P.ol * 0.8); // the cuff
+            s += avPalm(S, A, m);
+            out['fingers' + sd] = avFingers(S, A, m);
             s += avTrimLine(S, avAcross(A, 0.72, 7.6 * k * A.f), it, 1.4 * k);
             const [gx, gy] = avLimbAt(A, 0.86);
             s += avGem(S, gx, gy, 1.8 * k, it);
@@ -760,6 +752,7 @@ const AV_PAINT = {
                 const m = it.style === 'leather' ? S.lin(avLight(it.color, 0.1), avDark(it.color, 0.55)) : S.cloth(it.color);
                 s = S.path(g.d, m);
                 s += S.flat(avLimbPath(A, g.wt * 0.45, g.wk * 0.5 / 0.85, g.wa * 0.5, 0.05, 0.95), '#000', 0.2);
+                [0.4, 0.62, 0.8].forEach((t, i) => { s += S.line(avAcross(A, t, (i === 0 ? g.wt : g.wk) * 0.5), avDark(it.color, 0.6), 1.2 * k, 0.6); });
                 if (it.style === 'leather') s += S.path(avLimbPath(A, g.wt * 1.05, g.wk * 1.15 / 0.85, g.wa, 0.45, 0.58), S.lin(avLight(it.color, 0.3), avDark(it.color, 0.4)), P.ol * 0.7);
                 s += avTrimLine(S, avAcross(A, 0.08, g.wt), it, 1.2 * k);
             }
@@ -776,6 +769,9 @@ const AV_PAINT = {
             const cuff = it.style === 'plate' ? 14 : it.style === 'leather' || it.style === 'fur' ? 18 : 8;
             let s = S.path(avBootPath(P, g, cuff), m);
             if (it.style !== 'cloth') s += S.path(`M${avN(x - wa - 3.5)} ${avN(y - cuff - 3)} L${avN(x + wa + 3.5)} ${avN(y - cuff - 3)} L${avN(x + wa + 3)} ${avN(y - cuff + 3)} L${avN(x - wa - 3)} ${avN(y - cuff + 3)} Z`, m, P.ol * 0.7);
+            s += S.line(`M${avN(x - wa - 2.6)} ${avN(P.fy - 1.6)} L${avN(x + wa + 12 * k)} ${avN(P.fy - 1.6)}`, '#16100c', 2.6 * k, 0.85);
+            if (it.style === 'leather') s += S.line(`M${avN(x - wa - 2.4)} ${avN(y + 1)} L${avN(x + wa + 2.4)} ${avN(y + 2.4)}`, avDark(it.color, 0.6), 2.4 * k) + S.circle(x + wa * 0.5, y + 2, 1.5 * k, S.metal('#c9a860'), P.ol * 0.3);
+            if (it.style === 'plate') for (let i = 0; i < 2; i++) s += S.line(`M${avN(x + wa * 0.2 + i * 5 * k)} ${avN(P.fy - 11 + i * 1.5)} L${avN(x + wa * 0.9 + i * 5 * k)} ${avN(P.fy - 3)}`, AV_INK, P.ol * 0.4, 0.6);
             s += avTrimLine(S, `M${avN(x - wa - 3)} ${avN(P.fy - 2)} L${avN(x + wa + 12 * k)} ${avN(P.fy - 2)}`, it, 1.3 * k);
             if (it.style === 'fur') s += avFur(S, x, y - cuff, wa + 5, 4.5 * k, it.fur || '#8a7a64', 8);
             s += avGem(S, x, y - cuff, 1.8 * k, it);
@@ -943,6 +939,7 @@ function avCape(S, color, it) {
     let s = S.path(`M${avN(P.shL[0] - 3)} ${sy - 5} Q${avN(100 - P.sw * 1.7)} ${avN((sy + fy) / 2)} ${avN(100 - P.sw * 1.65)} ${fy - 3} L${avN(100 + P.sw * 0.55)} ${fy - 8} Q${avN(100 + P.sw * 0.45)} ${avN((sy + fy) / 2)} ${avN(P.shR[0] - 6)} ${sy - 6} Z`, S.cloth(color));
     s += S.line(`M${avN(100 - P.sw * 0.7)} ${sy + 20} Q${avN(100 - P.sw * 1.3)} ${avN((sy + fy) / 2)} ${avN(100 - P.sw * 1.3)} ${fy - 8}`, '#000', 2 * k, 0.35);
     s += S.line(`M${avN(100 - P.sw * 0.1)} ${sy + 26} Q${avN(100 - P.sw * 0.5)} ${avN((sy + fy) / 2 + 10)} ${avN(100 - P.sw * 0.4)} ${fy - 10}`, '#000', 2 * k, 0.3);
+    [-1.45, -0.95, -0.2, 0.2].forEach(u => { s += S.line(`M${avN(100 + P.sw * u * 0.4)} ${avN(sy + 18)} Q${avN(100 + P.sw * u * 0.95)} ${avN((sy + fy) / 2)} ${avN(100 + P.sw * u)} ${avN(fy - 9)}`, avLight(color, 0.35), 1.2 * k, 0.5); });
     if (it && it.tier >= 2) s += S.line(`M${avN(100 - P.sw * 1.65)} ${fy - 4} L${avN(100 + P.sw * 0.55)} ${fy - 9}`, it.trim || '#c9a24a', 2 * k);
     return s;
 }
@@ -1148,6 +1145,7 @@ function avPaint(spec) {
     // arms follow the class stance (a bow always takes the archer's grip)
     const ST = P.stance;
     P.armPose = W === 'bow' ? { R: AV_STANCES.archer.R, L: AV_STANCES.archer.L } : { R: ST.R, L: ST.L };
+    const art = typeof avArtFor === 'function' ? avArtFor(S, spec, look) : {};
     const L = {};
     const add = o => { Object.keys(o || {}).forEach(key => { if (typeof o[key] === 'string') L[key] = (L[key] || '') + o[key]; else L[key] = o[key]; }); };
     Object.keys(gear).forEach(slot => { const it = gear[slot]; if (it && AV_PAINT[slot]) add(AV_PAINT[slot](S, it)); });
@@ -1176,34 +1174,44 @@ function avPaint(spec) {
         clips.push(`<clipPath id="l${id}"><polygon points="${poly(-1, 0.8)}"/><circle cx="${avN(e[0])}" cy="${avN(e[1])}" r="${avN(r + 0.8)}"/></clipPath>`);
         return { upper: body => `<g mask="url(#u${id})">${body}</g>`, lower: body => `<g clip-path="url(#l${id})">${body}</g>` };
     };
-    parts.back = L.back || '';
+    // the back layer (it swings like a cape): a creature's wings always show,
+    // a class's cape or scarf tails only when nothing worn hangs there
+    parts.back = S.lit((art.wings || '') + (gear.chest && (gear.chest.cape || gear.chest.style === 'robe') ? '' : (art.back || '')) + (L.back || ''));
     // legs: thigh + shin (the far leg first, the near one over it)
     const legs = {};
     ['L', 'R'].forEach(sd => {
         const g = avLeg(P, sd);
         let s = S.path(g.d, skin);
-        s += L['leg' + sd] || (S.path(g.d, S.cloth(L.legCloth || trouser)) + S.flat(avLimbPath(g.A, g.wt * 0.45, g.wk * 0.5 / 0.85, g.wa * 0.5, 0.05, 0.95), '#000', 0.2));
-        if (sd === 'L') s += S.flat(g.d, '#000', 0.12); // the far leg sits in a little shadow
+        if (art.leg && !L['leg' + sd]) s = art.leg(g);
+        else s += L['leg' + sd] || (S.path(g.d, S.cloth(L.legCloth || trouser)) + S.flat(avLimbPath(g.A, g.wt * 0.45, g.wk * 0.5 / 0.85, g.wa * 0.5, 0.05, 0.95), '#000', 0.2));
+        s = S.lit(s);
+        if (sd === 'L' && !art.bones) s += S.flat(g.d, '#000', 0.2); // the far leg sits in a little shadow
         const cut = splitAt('K' + sd, g.hip, g.knee, g.ank, g.wk * 1.05);
         parts['leg' + sd] = cut.upper(s);
-        parts['shin' + sd] = cut.lower(s) + (L['boot' + sd] || S.path(avBootPath(P, g, 6), S.lin('#6b4a30', '#3a2414')));
+        parts['shin' + sd] = cut.lower(s) + S.lit(L['boot' + sd] || (art.foot ? art.foot(g) : S.path(avBootPath(P, g, 6), S.lin('#6b4a30', '#3a2414'))));
         legs[sd] = { hip: [avN(g.hip[0]), avN(g.hip[1] - 2)], knee: [avN(g.knee[0]), avN(g.knee[1])], ank: [avN(g.ank[0]), avN(g.ank[1])] };
     });
     // torso
     let t = S.path(`M${avN(P.neckX - 6 * k)} ${P.neck - 4} L${avN(P.neckX + 6 * k)} ${P.neck - 4} L${avN(P.neckX + 7 * k)} ${P.sy - 4} L${avN(P.neckX - 7 * k)} ${P.sy - 4} Z`, skin);
-    t += S.path(avTorsoPath(P), skin);
-    t += L.torso || (S.path(avTorsoPath(P, 0.5), S.cloth(linen)) + avTorsoShade(S, P, 0.5)
-        + S.line(`M${avN(P.front - 5 * k)} ${avN(P.sy - 8)} L${avN(P.front)} ${avN(P.sy + 6)} L${avN(P.front + 5 * k)} ${avN(P.sy - 9)}`, AV_INK, P.ol * 0.5, 0.6));
-    t += L.belt || S.line(`M${avN(100 - P.ww * 0.95)} ${P.wy + 1} Q100 ${P.wy + 6} ${avN(100 + P.ww * 0.95)} ${P.wy + 2}`, '#6b5a3a', 3 * k);
+    t = art.neck ? art.neck : S.lit(t + S.path(avTorsoPath(P), skin));
+    if (art.torso && !L.torso) t += S.lit(art.torso);
+    else t += S.lit(L.torso || (S.path(avTorsoPath(P, 0.5), S.cloth(linen)) + avTorsoShade(S, P, 0.5)
+        + S.line(`M${avN(P.front - 5 * k)} ${avN(P.sy - 8)} L${avN(P.front)} ${avN(P.sy + 6)} L${avN(P.front + 5 * k)} ${avN(P.sy - 9)}`, AV_INK, P.ol * 0.5, 0.6)));
+    t += S.lit(art.chest) + (art.chestGlow || '');
+    t += S.lit(L.belt) || S.line(`M${avN(100 - P.ww * 0.95)} ${P.wy + 1} Q100 ${P.wy + 6} ${avN(100 + P.ww * 0.95)} ${P.wy + 2}`, '#6b5a3a', 3 * k);
     t += L.amulet || '';
     parts.torso = t;
     // head
-    let h = L.headBack || '';
-    if (!L.hidesHair) h += avHairBack(S, look);
-    if (!L.hidesFace) h += avFace(S, look); // a hood / closed helm is the whole head
-    if (!L.hidesHair) h += avHairFront(S, look);
-    if (!L.hidesFace && !L.hideBeard) h += avBeard(S, look);
-    h += L.head || '';
+    let h = S.lit((!L.head || art.crownAlways ? art.headBack || '' : '') + (L.headBack || ''));
+    if (art.head) { if (!L.hidesFace) h += S.lit(art.head) + (art.headGlow || ''); } // a creature's own head
+    else {
+        if (!L.hidesHair) h += S.lit(avHairBack(S, look));
+        if (!L.hidesFace) h += S.lit(avFace(S, look)); // a hood / closed helm is the whole head
+        if (!L.hidesHair) h += S.lit(avHairFront(S, look));
+        if (!L.hidesFace && !L.hideBeard) h += S.lit(avBeard(S, look));
+    }
+    h += S.lit(L.head);
+    if (art.crown && (!L.head || art.crownAlways)) h += S.lit(art.crown) + (art.crownGlow || '');
     // eyes that burn out of the dark under a hood / cowl (monsters)
     if (L.hidesFace && look.eyeGlow) {
         const r = P.hr, ey = P.hy + r * 0.1;
@@ -1215,16 +1223,19 @@ function avPaint(spec) {
     const arms = {};
     ['L', 'R'].forEach(sd => {
         const A = avArm(P, sd);
-        let s = S.path(avLimbPath(A, 6.6 * k, 5.8 * k, 5 * k), skin);
-        s += L['sleeve' + sd] || S.path(avLimbPath(A, 7.2 * k, 6.3 * k, 5.4 * k, 0, 0.45), S.cloth(linen));
-        const hand = L['glove' + sd] || S.circle(A.hx, A.hy, 5 * k * A.f, skin);
-        if (sd === 'L') s += S.flat(avLimbPath(A, 7.5 * k, 6.5 * k, 5.5 * k), '#000', 0.14);
+        let s = art.arm ? art.arm(A) : S.path(avLimbPath(A, 6.6 * k, 5.8 * k, 5 * k), skin);
+        s += L['sleeve' + sd] || (art.arm || art.bareArms ? '' : S.path(avLimbPath(A, 7.2 * k, 6.3 * k, 5.4 * k, 0, 0.45), S.cloth(linen)));
+        s = S.lit(s);
+        const hand = S.lit(L['glove' + sd] || avPalm(S, A, skin));
+        const fingers = L['fingers' + sd] || avFingers(S, A, skin);
+        if (sd === 'L' && !art.bones) s += S.flat(avLimbPath(A, 7.5 * k, 6.5 * k, 5.5 * k), '#000', 0.2);
         const cut = splitAt('E' + sd, [A.ax, A.ay], [A.ex, A.ey], [A.hx, A.hy], 6.2 * k * A.f);
-        parts['arm' + sd] = cut.upper(s) + (L['shoulder' + sd] || '');
-        parts['fore' + sd] = cut.lower(s) + hand + (sd === 'R' ? (L.weaponR || '') : '');
+        parts['arm' + sd] = cut.upper(s) + S.lit((L['shoulder' + sd] || '') + (art.shoulder ? art.shoulder(A, !!L['shoulder' + sd]) : ''));
+        parts['fore' + sd] = cut.lower(s) + hand + (sd === 'R' ? S.lit(L.weaponR) : '') + (sd === 'R' || !L.held ? fingers : '');
         arms[sd] = A;
+        // a shield or an orb covers the hand; a bow, blade or lantern is gripped
+        if (sd === 'L' && L.held) parts.foreLf = S.lit(L.held) + (W === 'bow' || O === 'dagger' || O === 'lantern' ? fingers : '');
     });
-    if (L.held) parts.foreLf = L.held;
     const pivots = {
         legL: legs.L.hip, legR: legs.R.hip, shinL: legs.L.knee, shinR: legs.R.knee,
         torso: [100, P.hipy + 2], head: [avN(P.neckX), P.neck],

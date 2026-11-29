@@ -179,6 +179,97 @@ describe('Painted monsters', function () {
     });
 });
 
+describe('Class marks and creatures (avatar-art.js)', function () {
+    var CLASSES = ['warrior', 'paladin', 'berserker', 'rogue', 'archer', 'mage', 'necromancer', 'druid', 'stormcaller', 'alchemist'];
+
+    it('every class has a mark of its own, on men and women, with nothing broken in the drawing', function (ctx) {
+        var w = ctx.world, seen = {};
+        expect(Object.keys(w.g('AV_CLASS_ART')).sort()).toEqual(CLASSES.slice().sort());
+        CLASSES.forEach(function (c) {
+            ['m', 'f'].forEach(function (g) {
+                var spec = w.g('heroSpecFor')(c, { gender: g, skin: 1, hair: 'long', hairColor: 1, beard: 'none' }, []);
+                var svg = w.g('avPaint')(spec).portrait;
+                expect(/NaN|undefined|\[object/.test(svg), c + ' ' + g).toBe(false);
+                expect(new w.win.DOMParser().parseFromString(svg, 'image/svg+xml').getElementsByTagName('parsererror').length, c + ' ' + g + ' is valid svg').toBe(0);
+                // the same clothes on another class paint differently: the mark
+                var bare = w.g('avPaint')(Object.assign({}, spec, { cls: c, gear: {} })).parts.torso;
+                if (g === 'm') { expect(seen[bare], c + ' looks like ' + seen[bare]).toBe(undefined); seen[bare] = c; }
+            });
+        });
+    });
+
+    it('gear always wins over a mark: a helmet hides the antlers, a worn cape the class cape', function (ctx) {
+        var w = ctx.world, paint = w.g('avPaint'), hero = w.g('heroSpecFor');
+        var druid = hero('druid', null, []), helm = { slot: 'helmet', style: 'nasal', tier: 1, color: '#888888', trim: '#888888' };
+        var crown = w.g("(function(){ var sp=heroSpecFor('druid', null, []); var P=avGeom(avBodyKey(sp), 'druid'); return avArtFor(avSession(P), sp).crown; })()");
+        expect(paint(druid).parts.head.indexOf(crown) >= 0, 'bare head: the crown shows').toBe(true);
+        expect(paint(Object.assign({}, druid, { gear: Object.assign({}, druid.gear, { helmet: helm }) })).parts.head.indexOf(crown) >= 0, 'under a helmet').toBe(false);
+        var back = w.g("(function(){ var sp=heroSpecFor('druid', null, []); var P=avGeom(avBodyKey(sp), 'druid'); return avArtFor(avSession(P), sp).headBack; })()");
+        expect(paint(Object.assign({}, druid, { gear: Object.assign({}, druid.gear, { helmet: helm }) })).parts.head.indexOf(back) >= 0, 'no lone antler behind a helmet').toBe(false);
+        var pal = hero('paladin', null, []), caped = Object.assign({}, pal, { gear: Object.assign({}, pal.gear, { chest: { slot: 'chest', style: 'plate', tier: 1, color: '#888888', trim: '#888888', cape: '#228822' } }) });
+        var cape = w.g("(function(){ var sp=heroSpecFor('paladin', null, []); return avArtFor(avSession(avGeom(avBodyKey(sp), 'paladin')), sp).back; })()");
+        expect(paint(pal).parts.back.indexOf(cape) >= 0, 'nothing worn: the class cape').toBe(true);
+        expect(paint(caped).parts.back.indexOf(cape) >= 0, 'under a worn cape').toBe(false);
+    });
+
+    it('each place has its own common foe and its own boss', function (ctx) {
+        var w = ctx.world, spec = w.g('avMonsterSpec');
+        var races = function (type, levels) { return levels.map(function (L) { return spec(type, L).race; }); };
+        expect(races('normal', [1, 6, 11, 16, 21])).toEqual(['skeleton', 'orc', 'fiend', 'voidborn', 'skeleton']);
+        expect(races('boss', [5, 10, 15, 20, 25])).toEqual(['boneking', 'forest', 'fiend', 'voidborn', 'boneking']);
+        // same places as the painted backdrops
+        [1, 5, 6, 10, 11, 15, 16, 20, 21].forEach(function (L) {
+            var el = w.doc.createElement('div');
+            w.g('cgSetSceneTier')(el, L);
+            expect(w.g('avMonsterPlace')(L), 'floor ' + L).toBe(el.dataset.floor);
+        });
+    });
+
+    it('every monster on floors 1-60 is valid svg and inside the painter box', function (ctx) {
+        var w = ctx.world, bad = [];
+        var kinds = ['normal', 'armored', 'swift', 'drain', 'boss'];
+        for (var L = 1; L <= 60; L += 1) kinds.forEach(function (k) {
+            if (L > 20 && L % 7) return; // every floor of the first lap, then samples
+            var p = w.g('avPaint')(w.g('avMonsterSpec')(k, L));
+            if (/NaN|undefined|\[object/.test(p.portrait)) bad.push(k + '@' + L + ' numbers');
+            else if (new w.win.DOMParser().parseFromString(p.portrait, 'image/svg+xml').getElementsByTagName('parsererror').length) bad.push(k + '@' + L + ' svg');
+        });
+        expect(bad).toEqual([]);
+        // nothing a boss wears or grows is cut off by the edge of its texture
+        [5, 10, 15, 20].forEach(function (L) {
+            var p = w.g('avPaint')(w.g('avMonsterSpec')('boss', L)), B = p.box;
+            ['back', 'head', 'foreR'].forEach(function (part) {
+                if (!p.parts[part]) return;
+                var host = w.doc.createElement('div');
+                host.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden';
+                host.innerHTML = p.parts[part].replace(/filter="[^"]*"/g, '').replace(/clip-path="[^"]*"/g, '').replace(/mask="[^"]*"/g, '');
+                w.doc.body.appendChild(host);
+                var svg = host.firstChild;
+                Array.prototype.forEach.call(svg.querySelectorAll('path'), function (el) {
+                    if (el.closest('defs')) return;
+                    var b = el.getBBox(), m = el.getCTM(), s = svg.getScreenCTM && svg.viewBox.baseVal, k = svg.width.baseVal.value / s.width;
+                    var ys = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(function (q) { return (m.b * q[0] + m.d * q[1] + m.f) / k; });
+                    if (Math.min.apply(null, ys) < -14) bad.push('boss ' + L + ' ' + part + ' above the box by ' + Math.round(-Math.min.apply(null, ys)));
+                });
+                host.remove();
+            });
+        });
+        expect(bad).toEqual([]);
+    }, { timeout: 60000 });
+
+    it('figures are lit, except in low graphics; another player can never send a monster race', function (ctx) {
+        var w = ctx.world;
+        w.g('cgLowGraphics = false');
+        expect(w.g("avPaint(heroSpecFor('warrior', null, [])).parts.torso")).toContain('filter="url(#avlit)"');
+        w.g('cgLowGraphics = true');
+        var low = w.g("avPaint(heroSpecFor('warrior', null, [])).parts.torso");
+        w.g('cgLowGraphics = false');
+        expect(low.indexOf('filter="url(#avlit)"')).toBe(-1);
+        expect(w.g("heroRemoteSpec({ cls: 'rogue', race: 'boneking', gear: {} }).race")).toBe(undefined);
+        expect(w.g("JSON.stringify(avArtFor(avSession(avGeom('heavy_m', 'x')), { cls: 'constructor' }))"), 'an unknown class has no mark').toBe('{}');
+    });
+});
+
 describe('Every item on every body', function () {
     it('each catalog piece paints on each body that may wear it (male and female), inside the painter box', function (ctx) {
         var w = ctx.world;

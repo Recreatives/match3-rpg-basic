@@ -10,16 +10,16 @@
 // starter weapon (not an item - it has no stats), so a new hero still
 // looks like who they are.
 const HERO_STARTER = {
-    warrior: { chest: ['leather', '#6b4a30'], legs: ['cloth', '#4e4234'], boots: ['leather', '#5a3a22'], belt: ['leather', '#4a3020'], weapon: ['sword', '#c9d2dc'], offhand: ['kite', '#7a5a3a'] },
-    paladin: { chest: ['leather', '#8a8272'], legs: ['cloth', '#5e584e'], boots: ['leather', '#5a3a22'], belt: ['leather', '#4a3020'], weapon: ['hammer', '#b8a070'], offhand: ['kite', '#d8d2c0'] },
-    berserker: { chest: ['leather', '#5a3a22'], legs: ['leather', '#3a2a1a'], boots: ['leather', '#3a2616'], belt: ['leather', '#4a3020'], weapon: ['axe', '#b8c0c8'] },
-    rogue: { chest: ['leather', '#3a3242'], legs: ['leather', '#2a2430'], boots: ['leather', '#2a2020'], belt: ['sash', '#4a2a2a'], weapon: ['dagger', '#c9d2dc'], offhand: ['dagger', '#c9d2dc'] },
-    archer: { chest: ['leather', '#3e4a2a'], legs: ['leather', '#33301e'], boots: ['leather', '#4a3020'], belt: ['leather', '#4a3020'], weapon: ['bow', '#7a5230'], offhand: ['quiver', '#5a3a22'] },
-    mage: { chest: ['robe', '#5a4a6a'], boots: ['cloth', '#3a2a1a'], belt: ['sash', '#6a4a2a'], weapon: ['staff', '#7a5230'] },
-    necromancer: { chest: ['robe', '#2e3428'], boots: ['cloth', '#2a2020'], belt: ['sash', '#3a3a2a'], weapon: ['scythe', '#9aa0a8'], offhand: ['lantern', '#5a5f66'] },
-    druid: { chest: ['robe', '#3e5a2a'], boots: ['cloth', '#3a2a1a'], belt: ['sash', '#6a5a2a'], weapon: ['staff', '#6a4a26'], offhand: ['tome', '#4a6a2a'] },
-    stormcaller: { chest: ['robe', '#2e3c5a'], boots: ['cloth', '#2a2a3a'], belt: ['sash', '#5a6a8a'], weapon: ['staff', '#5a6a7a'] },
-    alchemist: { chest: ['leather', '#5a4a2e'], legs: ['leather', '#3a3020'], boots: ['leather', '#4a3020'], belt: ['leather', '#6a4a20'], weapon: ['dagger', '#c9d2dc'], offhand: ['lantern', '#6a8a3a'] },
+    warrior: { chest: ['leather', '#8a5632'], legs: ['cloth', '#4c5a72'], boots: ['leather', '#7a4c2a'], belt: ['leather', '#5c3a22'], gloves: ['leather', '#6e4426'], weapon: ['sword', '#d4dce6'], offhand: ['kite', '#8e2f2a'] },
+    paladin: { chest: ['leather', '#cfc5ae'], legs: ['cloth', '#5a6e9a'], boots: ['leather', '#8a6a42'], belt: ['leather', '#6e4a28'], gloves: ['leather', '#9a7c52'], weapon: ['hammer', '#d8c08a'], offhand: ['kite', '#3a5a9e'] },
+    berserker: { chest: ['fur', '#5a3424'], legs: ['leather', '#8a3226'], boots: ['fur', '#54361f'], belt: ['leather', '#3c2418'], gloves: ['leather', '#5c3820'], weapon: ['axe', '#c4ccd6'] },
+    rogue: { chest: ['leather', '#4a4262'], legs: ['leather', '#37324a'], boots: ['leather', '#3c3038'], belt: ['sash', '#7a3fa8'], gloves: ['leather', '#3a3348'], weapon: ['dagger', '#d4dce6'], offhand: ['dagger', '#d4dce6'] },
+    archer: { chest: ['leather', '#6a7a3c'], legs: ['leather', '#54482e'], boots: ['leather', '#704a2a'], belt: ['leather', '#6a4426'], gloves: ['leather', '#7a5430'], weapon: ['bow', '#9a6a3c'], offhand: ['quiver', '#7a4c2c'] },
+    mage: { chest: ['robe', '#5a4aa0'], boots: ['cloth', '#3c3460'], belt: ['sash', '#c8963c'], weapon: ['staff', '#8a5e38'] },
+    necromancer: { chest: ['robe', '#37443c'], boots: ['cloth', '#2a2a2c'], belt: ['sash', '#6e7a3c'], weapon: ['scythe', '#aab4be'], offhand: ['lantern', '#6a7078'] },
+    druid: { chest: ['robe', '#7a6238'], boots: ['cloth', '#4e3820'], belt: ['sash', '#5f9a35'], weapon: ['staff', '#7c5430'], offhand: ['tome', '#5a7a2e'] },
+    stormcaller: { chest: ['robe', '#5c7896'], boots: ['cloth', '#34405a'], belt: ['sash', '#c8dcea'], weapon: ['staff', '#7088a0'] },
+    alchemist: { chest: ['leather', '#8a7440'], legs: ['leather', '#4e4a3a'], boots: ['leather', '#6a4a2a'], belt: ['leather', '#7c5426'], gloves: ['leather', '#5e7a34'], weapon: ['dagger', '#d4dce6'], offhand: ['lantern', '#7a9a42'] },
 };
 const HERO_CLASS_GLOW = { warrior: '#ff7a2a', paladin: '#ffe08a', berserker: '#ff4a1a', rogue: '#b05cff', archer: '#9aff6a', mage: '#5fd8ff', necromancer: '#7dff7a', druid: '#9aff5a', stormcaller: '#7fe8ff', alchemist: '#c8ff5a' };
 
