@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
-  <linearGradient id="se" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9ae"/><stop offset=".42" stop-color="#c08a3e"/><stop offset="1" stop-color="#4c2d0c"/></linearGradient>
-  <linearGradient id="ta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a7f7c6"/><stop offset=".5" stop-color="#26b964"/><stop offset="1" stop-color="#0f9247"/></linearGradient>
+  <linearGradient id="se" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8ffd6"/><stop offset=".45" stop-color="#2fe06c"/><stop offset="1" stop-color="#009a3a"/></linearGradient>
+  <linearGradient id="ta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5de98c"/><stop offset=".5" stop-color="#11b44d"/><stop offset="1" stop-color="#009538"/></linearGradient>
   <clipPath id="cl"><path d="M31 6 L69 6 L87 24 L87 76 L69 94 L31 94 L13 76 L13 24Z"/></clipPath>
 </defs>
-<g transform="translate(50 50) scale(.93) translate(-50 -50)">
+<g transform="translate(50 50) scale(.94) translate(-50 -50)">
 <path d="M31 6 L69 6 L87 24 L87 76 L69 94 L31 94 L13 76 L13 24Z" transform="translate(0 3.500)" fill="#000" fill-opacity=".5" stroke="#000" stroke-opacity=".5" stroke-width="5" stroke-linejoin="round"/>
 <path d="M31 6 L69 6 L87 24 L87 76 L69 94 L31 94 L13 76 L13 24Z" fill="#0b0c14" stroke="#0b0c14" stroke-width="9" stroke-linejoin="round"/>
 <path d="M31 6 L69 6 L87 24 L87 76 L69 94 L31 94 L13 76 L13 24Z" fill="#0b0c14" stroke="url(#se)" stroke-width="5.500" stroke-linejoin="round"/>
 <g transform="translate(50 50) scale(.93) translate(-50 -50)">
-<path d="M31 6 L69 6 L87 24 L87 76 L69 94 L31 94 L13 76 L13 24Z" fill="#109a4b" stroke="#0b0c14" stroke-width="3" stroke-linejoin="round"/>
-<g clip-path="url(#cl)"><path d="M31 6 L69 6 L50 21.8Z" fill="#84f1b0"/><path d="M32.1 27.6 L31 6 L50 21.8Z" fill="#b3f8cd"/><path d="M69 6 L87 24 L67.9 27.6Z" fill="#2abd68"/><path d="M50 21.8 L69 6 L67.9 27.6Z" fill="#82f1ae"/><path d="M87 24 L87 76 L73.7 50Z" fill="#0c7f3d"/><path d="M67.9 27.6 L87 24 L73.7 50Z" fill="#21b35f"/><path d="M87 76 L69 94 L67.9 72.4Z" fill="#03461f"/><path d="M73.7 50 L87 76 L67.9 72.4Z" fill="#0a7035"/><path d="M69 94 L31 94 L50 78.2Z" fill="#065a29"/><path d="M67.9 72.4 L69 94 L50 78.2Z" fill="#055326"/><path d="M31 94 L13 76 L32.1 72.4Z" fill="#0b7639"/><path d="M50 78.2 L31 94 L32.1 72.4Z" fill="#0d8540"/><path d="M13 76 L13 24 L26.3 50Z" fill="#42d57e"/><path d="M32.1 72.4 L13 76 L26.3 50Z" fill="#17aa56"/><path d="M13 24 L31 6 L32.1 27.6Z" fill="#6feea2"/><path d="M26.3 50 L13 24 L32.1 27.6Z" fill="#c3fbd8"/><path d="M50 21.8 L67.9 27.6 L73.7 50 L67.9 72.4 L50 78.2 L32.1 72.4 L26.3 50 L32.1 27.6Z" fill="url(#ta)" stroke="#bbfad3" stroke-opacity=".55" stroke-width="1.200"/></g>
+<path d="M31 6 L69 6 L87 24 L87 76 L69 94 L31 94 L13 76 L13 24Z" fill="#009237" stroke="#0b0c14" stroke-width="3" stroke-linejoin="round"/>
+<g clip-path="url(#cl)"><path d="M31 6 L69 6 L50 21.8Z" fill="#62ea90"/><path d="M32.1 27.6 L31 6 L50 21.8Z" fill="#98f5b5"/><path d="M69 6 L87 24 L67.9 27.6Z" fill="#10b24b"/><path d="M50 21.8 L69 6 L67.9 27.6Z" fill="#60ea8e"/><path d="M87 24 L87 76 L73.7 50Z" fill="#007d30"/><path d="M67.9 27.6 L87 24 L73.7 50Z" fill="#0aa944"/><path d="M87 76 L69 94 L67.9 72.4Z" fill="#015222"/><path d="M73.7 50 L87 76 L67.9 72.4Z" fill="#01722d"/><path d="M69 94 L31 94 L50 78.2Z" fill="#016127"/><path d="M67.9 72.4 L69 94 L50 78.2Z" fill="#015c25"/><path d="M31 94 L13 76 L32.1 72.4Z" fill="#00772e"/><path d="M50 78.2 L31 94 L32.1 72.4Z" fill="#008132"/><path d="M13 76 L13 24 L26.3 50Z" fill="#20ca5c"/><path d="M32.1 72.4 L13 76 L26.3 50Z" fill="#049f3e"/><path d="M13 24 L31 6 L32.1 27.6Z" fill="#49e57e"/><path d="M26.3 50 L13 24 L32.1 27.6Z" fill="#acf9c2"/><path d="M50 21.8 L67.9 27.6 L73.7 50 L67.9 72.4 L50 78.2 L32.1 72.4 L26.3 50 L32.1 27.6Z" fill="url(#ta)" stroke="#a2f7bb" stroke-opacity=".55" stroke-width="1.200"/></g>
 
 <path d="M41 23H59V41H77V59H59V77H41V59H23V41H41Z" fill="#fbfff9" stroke="#04381a" stroke-width="3.600" stroke-linejoin="round"/>
 <path d="M57 74V57H74V59H59V75H43V72Z" fill="#8fd8ab"/>

@@ -84,6 +84,121 @@ describe('Board tiles and battle icons', { world: { pixi: false } }, function ()
     });
 });
 
+describe('Colors that have to be told apart', { world: { pixi: false } }, function () {
+    function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    function lab(v) {
+        var f = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+        var x = f((0.4124 * v[0] + 0.3576 * v[1] + 0.1805 * v[2]) / 0.95047), y = f(0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]), z = f((0.0193 * v[0] + 0.1192 * v[1] + 0.9505 * v[2]) / 1.08883);
+        return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+    }
+    function apart(a, b) { return Math.sqrt(a.reduce(function (n, v, i) { return n + (v - b[i]) * (v - b[i]); }, 0)); }
+
+    // the same measure as tools/tile-contrast.html (v1.62's worst pair was 7)
+    it('no two tiles look alike at phone size, and every tile stands out from its socket', async function (ctx) {
+        var w = ctx.world, css = await readSource('style.css'), kinds = w.g('COOP_TILE_TYPES').map(function (t) { return t.type; }), seen = {}, bad = [];
+        for (var k = 0; k < kinds.length; k++) {
+            var img = new Image();
+            img.src = css.match(new RegExp('\\.tile\\[data-type="' + kinds[k] + '"\\] \\{ background-image: url\\("([^"]+)"'))[1];
+            await img.decode();
+            var c = document.createElement('canvas'), g = c.getContext('2d'), sum = [0, 0, 0];
+            c.width = c.height = 40;
+            g.fillStyle = '#12141c';
+            g.fillRect(0, 0, 40, 40);
+            g.drawImage(img, 0, 0, 40, 40);
+            var d = g.getImageData(0, 0, 40, 40).data;
+            for (var i = 0; i < d.length; i += 4) for (var j = 0; j < 3; j++) sum[j] += lin(d[i + j]) / 1600;
+            seen[kinds[k]] = lab(sum);
+        }
+        var socket = lab([lin(0x12), lin(0x14), lin(0x1c)]);
+        kinds.forEach(function (a, i) {
+            if (apart(seen[a], socket) < 40) bad.push(a + ' sinks into the board');
+            kinds.slice(i + 1).forEach(function (b) { var v = apart(seen[a], seen[b]); if (v < 24) bad.push(a + '-' + b + ' ' + v.toFixed(1)); });
+        });
+        expect(bad).toEqual([]);
+    });
+
+    var TIERS = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    function deal(w, tiers) {
+        var area = w.$('reward-area');
+        w.$('game-overlay').classList.add('visible');
+        w.$('overlay-btn').style.display = 'none';
+        w.$('overlay-title').innerText = 'ZAFER! 5 \u00d6D\u00dcL SE\u00c7';
+        area.style.display = 'flex';
+        area.innerHTML = '';
+        return tiers.map(function (t) {
+            // the longest text of its rarity
+            var r = w.g('REWARD_POOL').filter(function (x) { return x.tier === t; }).sort(function (a, b) { return b.desc.length - a.desc.length; })[0];
+            var card = w.g('rewardCard')(r, 0);
+            card.style.animation = 'none';
+            area.appendChild(card);
+            return card;
+        });
+    }
+    function rgbs(text) { return (text.match(/rgba?\([^)]+\)/g) || []).map(function (m) { return m.match(/[\d.]+/g).slice(0, 3).map(Number); }); }
+    function lum(c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+    function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+    it('each rarity paints its whole reward card in its own color, names itself and has its own number of stars', function (ctx) {
+        var w = ctx.world, cards = deal(w, TIERS), bodies = [], ribbons = [], bad = [];
+        cards.forEach(function (card, i) {
+            var cs = w.win.getComputedStyle(card), rib = card.querySelector('.reward-ribbon'), rs = w.win.getComputedStyle(rib);
+            var body = rgbs(cs.backgroundImage), ribbon = rgbs(rs.backgroundColor)[0];
+            expect(body.length, TIERS[i] + ' has a gradient of its own').toBe(2);
+            bodies.push(body[0]);
+            ribbons.push(ribbon);
+            body.forEach(function (c) { if (ratio(rgbs(cs.color)[0], c) < 4.5) bad.push(TIERS[i] + ' text ' + ratio(rgbs(cs.color)[0], c).toFixed(1)); });
+            if (ratio(rgbs(rs.color)[0], ribbon) < 4.5) bad.push(TIERS[i] + ' ribbon text');
+            expect(rib.firstChild.textContent).toBe(w.g('REWARD_TIER_LABELS')[TIERS[i]]);
+            expect(rib.querySelector('.reward-stars').firstChild.nodeValue.length, TIERS[i] + ' stars').toBe(i + 1);
+        });
+        [bodies, ribbons].forEach(function (list, part) {
+            list.forEach(function (a, i) {
+                list.slice(i + 1).forEach(function (b, j) {
+                    var v = apart(lab(a.map(lin)), lab(b.map(lin)));
+                    if (v < 25) bad.push((part ? 'ribbon ' : 'card ') + TIERS[i] + '-' + TIERS[i + 1 + j] + ' ' + v.toFixed(1));
+                });
+            });
+        });
+        expect(bad).toEqual([]);
+    });
+
+    it('three reward cards can be read in full on every screen', function (ctx) {
+        var w = ctx.world, bad = [];
+        [[320, 568], [360, 640], [375, 667], [390, 701], [360, 740], [320, 781], [360, 781], [412, 781], [412, 915], [480, 900], [481, 900], [568, 320], [600, 781], [844, 390], [768, 1024], [1280, 800]].forEach(function (s) {
+            w.frame.style.width = s[0] + 'px';
+            w.frame.style.height = s[1] + 'px';
+            deal(w, ['epic', 'legendary', 'legendary']).forEach(function (card, i) {
+                var area = w.$('reward-area').getBoundingClientRect(), c = card.getBoundingClientRect(), text = card.querySelector('small').getBoundingClientRect(), tag = s.join('x') + ' card ' + (i + 1);
+                if (text.height < 8 || text.bottom > c.bottom) bad.push(tag + ': its text is cut');
+                if (c.bottom > Math.min(area.bottom, s[1]) + 1 || c.top < Math.max(area.top, 0) - 1) bad.push(tag + ': out of view (' + Math.round(c.top) + '-' + Math.round(c.bottom) + ')');
+                if (c.left < -1 || c.right > s[0] + 1) bad.push(tag + ': too wide');
+            });
+        });
+        expect(bad).toEqual([]);
+    });
+
+    it('co-op deals the same cards, translated', async function (ctx) {
+        var w = ctx.world;
+        w.g("setLanguage('en')");
+        w.g("rollOneReward = function () { return REWARD_POOL.find(function (r) { return r.tier === 'epic'; }); }");
+        w.g('coopShowRewardPick()');
+        var cards = w.$('coop-reward-options').querySelectorAll('.reward-card.rarity-epic');
+        expect(cards.length).toBe(3);
+        expect(cards[0].querySelector('.reward-ribbon').textContent).toContain('Epic');
+        expect(cards[0].querySelector('b').textContent).toBe(w.g("t(REWARD_POOL.find(function (r) { return r.tier === 'epic'; }).name)"));
+        w.g("setLanguage('tr')");
+    });
+
+    it('the list of picked rewards keeps the rarity colors', function (ctx) {
+        var w = ctx.world, box = w.doc.createElement('div'), seen = {};
+        box.innerHTML = TIERS.map(function (t) { return '<div class="history-item rarity-' + t + '">x</div>'; }).join('');
+        w.doc.body.appendChild(box);
+        Array.prototype.forEach.call(box.children, function (el) { seen[w.win.getComputedStyle(el).borderLeftColor] = 1; });
+        box.remove();
+        expect(Object.keys(seen).length).toBe(5);
+    });
+});
+
 describe('Shop and bag windows', { world: { pixi: false } }, function () {
     it('one card per slot with its picture; prices match, and what the purse cannot pay is dimmed', function (ctx) {
         var w = ctx.world;

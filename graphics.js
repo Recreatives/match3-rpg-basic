@@ -1866,7 +1866,7 @@ if (/[?&]debug=1\b/.test(location.search)) document.addEventListener('DOMContent
 // comment in style.css on why filter/box-shadow are avoided at board scale).
 const TILE_BURST_COLORS = {
     // same hues as the board tiles (tools/make_tiles.py STONE)
-    sword: '#e6edf5', skull: '#ff4a3a', shield: '#5fa9ff', heart: '#ff5577', energy: '#ffd83d', teamheal: '#58ea93'
+    sword: '#ffffff', skull: '#a855f7', shield: '#3fc1ff', heart: '#ff3347', energy: '#ffe033', teamheal: '#2fe06c'
 };
 function cgTileBurst(tileEl, tileType) {
     if (!tileEl || !cgEffectsEnabled()) return;

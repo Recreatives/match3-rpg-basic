@@ -849,21 +849,28 @@ function applyReward(reward) {
     for (let key in diff) totalStatsGained[key] = (totalStatsGained[key] || 0) + diff[key];
 }
 
+// The card for one reward (solo and co-op): painted all over in its
+// rarity's color, with a ribbon naming the rarity and one to five stars -
+// never color alone. The cards come in one after another (style.css,
+// reward-btn-reveal) and a legendary gets a light sweep.
+function rewardCard(reward, index) {
+    const tiers = Object.keys(REWARD_TIER_LABELS), stars = tiers.indexOf(reward.tier) + 1;
+    const btn = document.createElement('button');
+    btn.className = `reward-btn reward-card rarity-${reward.tier} reward-btn-reveal${reward.tier === 'legendary' ? ' reward-btn-legendary-reveal' : ''}`;
+    btn.style.animationDelay = (index * 0.12) + 's';
+    btn.innerHTML = `<span class="reward-ribbon"><span>${t(REWARD_TIER_LABELS[reward.tier])}</span>`
+        + `<span class="reward-stars" aria-label="${stars}/${tiers.length}">${'★'.repeat(stars)}<i>${'★'.repeat(tiers.length - stars)}</i></span></span>`
+        + `<b>${t(reward.name)}</b><small>${t(reward.desc)}</small>`;
+    return btn;
+}
+
 function generateRewards() {
     rewardArea.innerHTML = '';
 
     for (let i = 0; i < 3; i++) {
         let reward = rollOneReward();
 
-        let btn = document.createElement('button');
-        // Faz 9 (graphics roadmap, 2nd wave) - reward-btn-reveal staggers
-        // each of the 3 cards' entrance (see style.css); a legendary pick
-        // additionally gets a one-time shimmer sweep, so pulling the rarest
-        // tier actually feels different from the other four, not just
-        // differently colored.
-        btn.className = `reward-btn rarity-${reward.tier} reward-btn-reveal${reward.tier === 'legendary' ? ' reward-btn-legendary-reveal' : ''}`;
-        btn.style.animationDelay = (i * 0.12) + 's';
-        btn.innerHTML = `<b>${t(reward.name)} <span style="font-size:0.7em; text-transform:uppercase; opacity:0.8;">(${t(REWARD_TIER_LABELS[reward.tier])})</span></b><small>${t(reward.desc)}</small>`;
+        let btn = rewardCard(reward, i);
         btn.onclick = () => {
             applyReward(reward);
             log(tf('Seçildi: {name}', { name: t(reward.name) }), "log-heal");

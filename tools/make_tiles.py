@@ -1,16 +1,21 @@
-"""Generates the board tiles: cut stones in bronze settings.
+"""Generates the board tiles: cut stones, each in its own color and shape.
 
 Every type has its own SILHOUETTE as well as its own color, so the board
 reads at a glance and for colorblind players:
 
-  sword     a pale steel lozenge with a blade laid over it
+  sword     a white-silver lozenge with a dark blade laid over it
   heart     a ruby cut as a heart
-  shield    a sapphire cut as a heater shield, a gold cross on it
-  energy    an amber hexagon with a lightning bolt
-  skull     a round of black obsidian with a bone skull, red eyes
+  shield    a sky-blue topaz cut as a heater shield, a pale cross on it
+  energy    a yellow hexagon with a lightning bolt
+  skull     a round, deep violet amethyst with a bone skull
   teamheal  an emerald-cut emerald with a white plus (co-op only)
 
-A stone = its outline, a bronze setting around it, and a "brilliant" cut:
+No color is shared: the setting, too, is in the stone's own color. (v1.62
+had one gold setting for all and two dark stones, and they ran together:
+tools/tile-contrast.html measures every pair, tests/specs/windows.spec.js
+keeps them apart.)
+
+A stone = its outline, a setting around it, and a "brilliant" cut:
 the rim's corners and a smaller table inside are joined by triangles, each
 shaded by the way it faces the light (top left). Bold on purpose: a tile
 is 37-60px on screen.
@@ -32,21 +37,19 @@ OUT = os.path.join(ROOT, 'assets', 'tiles')
 INK = '#0b0c14'
 LIGHT = (-0.48, -0.88)  # where the light comes from
 
-# per type: (glint, light, mid, dark). Hues are spread around the wheel and
-# kept saturated; sword is the one LIGHT stone and skull the one DARK one,
-# so those two separate by brightness alone.
+# per type: (glint, light, mid, dark). One hue each, spread around the
+# wheel, AND their brightness differs: sword is white, energy and shield
+# light, teamheal in the middle, skull and heart deep. That is what keeps
+# shield (sky blue) and skull (violet) apart for a colorblind player, who
+# sees both as blue.
 STONE = {
-    'sword':    ('#ffffff', '#f1f5fb', '#b4c1d2', '#5d6b80'),
-    'heart':    ('#ffd3dc', '#ff6a86', '#dc1742', '#6d0420'),
-    'shield':   ('#d2e8ff', '#5fa9ff', '#1c62dc', '#0a2468'),
-    'energy':   ('#fffbd0', '#ffd83d', '#ee9a0a', '#8a4300'),
-    'skull':    ('#b9aed6', '#5d5577', '#2a2638', '#0b0912'),
-    'teamheal': ('#dcffe8', '#58ea93', '#12a551', '#03461f'),
+    'sword':     ('#ffffff', '#ffffff', '#f4f7fb', '#b9c5d6'),
+    'heart':    ('#ffb3bd', '#ff3347', '#e0061f', '#8a0010'),
+    'shield':    ('#d2f3ff', '#3fc1ff', '#0aa0f6', '#0560b4'),
+    'energy':   ('#fffde0', '#ffee4d', '#ffd000', '#c98a00'),
+    'skull':     ('#cf95ff', '#8224dc', '#5209a6', '#24034c'),
+    'teamheal':  ('#c8ffd6', '#2fe06c', '#009a3a', '#015222'),
 }
-
-
-# the flat top: three tones, light to dark (default: the stone's own)
-TABLE = {'sword': ('#5b6f9c', '#35446e', '#1b2444')}
 
 
 def rgb(h):
@@ -130,10 +133,10 @@ def facets(kind):
 def emblem_sword():
     return f'''
 <defs>
-  <linearGradient id="bl" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#f3f7fc"/><stop offset=".5" stop-color="#b3c1d4"/><stop offset="1" stop-color="#8798b0"/></linearGradient>
+  <linearGradient id="bl" x1="0" x2="1"><stop offset="0" stop-color="#7b8ca6"/><stop offset=".5" stop-color="#62738e"/><stop offset=".5" stop-color="#3d4b63"/><stop offset="1" stop-color="#2c384d"/></linearGradient>
   <linearGradient id="go" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#e8ad36"/><stop offset="1" stop-color="#8a4f0a"/></linearGradient>
 </defs>
-<g transform="translate(50 50) rotate(45) scale(1.06) translate(-50 -48)" stroke="{INK}" stroke-width="3" stroke-linejoin="round">
+<g transform="translate(50 50) rotate(45) scale(.98) translate(-50 -48)" stroke="{INK}" stroke-width="3" stroke-linejoin="round">
   <path d="M50 2L57.500 14V62H42.500V14Z" fill="url(#bl)"/>
   <path d="M46 72h8v15h-8z" fill="#8c3527"/>
   <path d="M27 60Q28 57 32 58L50 61L68 58Q72 57 73 60L72 68Q70 71 66 70L50 72L34 70Q30 71 28 68Z" fill="url(#go)"/>
@@ -147,29 +150,24 @@ def emblem_heart():
 
 
 def emblem_shield():
-    return f'''
-<defs><linearGradient id="go" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="#f0bb45"/><stop offset="1" stop-color="#98590c"/></linearGradient></defs>
-<path d="M43.500 22H56.500V37H72V49H56.500V77L50 81L43.500 77V49H28V37H43.500Z" fill="url(#go)" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>
-<path d="M46.500 25V40H31" stroke="#fff" stroke-opacity=".8" stroke-width="1.800" fill="none"/>'''
+    return '''
+<path d="M44.500 24H55.500V38H69V48H55.500V74L50 78L44.500 74V48H31V38H44.500Z" fill="#f2faff" stroke="#062e78" stroke-width="3" stroke-linejoin="round"/>'''
 
 
 def emblem_energy():
     return f'''
 <defs><linearGradient id="bo" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff9b8"/><stop offset="1" stop-color="#ffdf4a"/></linearGradient></defs>
-<path d="M60 10L25 55H45L38 90L76 41H55Z" fill="url(#bo)" stroke="#5c2a00" stroke-width="4" stroke-linejoin="round"/>'''
+<path d="M60 10L25 55H45L38 90L76 41H55Z" fill="url(#bo)" stroke="#7a4a00" stroke-width="4" stroke-linejoin="round"/>'''
 
 
 def emblem_skull():
-    return f'''
-<defs>
-  <radialGradient id="bn" cx="38%" cy="26%" r="85%"><stop offset="0" stop-color="#fffdf2"/><stop offset=".6" stop-color="#e9dcbd"/><stop offset="1" stop-color="#a08a63"/></radialGradient>
-  <radialGradient id="ey"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".45" stop-color="#ff3a22"/><stop offset="1" stop-color="#4a0606"/></radialGradient>
-</defs>
-<path d="M50 17C32 17 21 29 21 45C21 55 26 61 33 64V77Q33 82 38 82H62Q67 82 67 77V64C74 61 79 55 79 45C79 29 68 17 50 17Z" fill="url(#bn)" stroke="{INK}" stroke-width="3.200" stroke-linejoin="round"/>
-<path d="M30 47Q32 37 45 43Q47 56 37 56Q30 55 30 47Z" fill="{INK}"/><path d="M70 47Q68 37 55 43Q53 56 63 56Q70 55 70 47Z" fill="{INK}"/>
-<circle cx="38.500" cy="49" r="5" fill="url(#ey)"/><circle cx="61.500" cy="49" r="5" fill="url(#ey)"/>
-<path d="M50 56L45.500 65H54.500Z" fill="{INK}"/>
-<path d="M42 71V82M50 71V82M58 71V82" stroke="{INK}" stroke-width="2.600"/>'''
+    return '''
+<g transform="translate(50 51) scale(.8) translate(-50 -50)">
+<path d="M50 17C32 17 21 29 21 45C21 55 26 61 33 64V77Q33 82 38 82H62Q67 82 67 77V64C74 61 79 55 79 45C79 29 68 17 50 17Z" fill="#fff6e0" stroke="#2c0358" stroke-width="3.600" stroke-linejoin="round"/>
+<path d="M30 47Q32 37 45 43Q47 56 37 56Q30 55 30 47Z" fill="#2c0358"/><path d="M70 47Q68 37 55 43Q53 56 63 56Q70 55 70 47Z" fill="#2c0358"/>
+<path d="M50 56L45.500 65H54.500Z" fill="#2c0358"/>
+<path d="M42 71V82M50 71V82M58 71V82" stroke="#2c0358" stroke-width="2.800"/>
+</g>'''
 
 
 def emblem_teamheal():
@@ -190,15 +188,16 @@ def tile_svg(kind):
     s = SHAPES[kind]
     cut, table = facets(kind)
     gloss, (sx, sy) = GLOSS[kind]
-    ta = TABLE.get(kind) or (tone(kind, .92), tone(kind, .55), tone(kind, .36))
+    g, l, m, d = STONE[kind]
+    ta = (tone(kind, .86), tone(kind, .58), tone(kind, .42))
     star = f'M{sx} {sy - 8}l1.800 6.200 6.200 1.800-6.200 1.800-1.800 6.200-1.800-6.200-6.200-1.800 6.200-1.800z'
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
-  <linearGradient id="se" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9ae"/><stop offset=".42" stop-color="#c08a3e"/><stop offset="1" stop-color="#4c2d0c"/></linearGradient>
+  <linearGradient id="se" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{g}"/><stop offset=".45" stop-color="{l}"/><stop offset="1" stop-color="{m}"/></linearGradient>
   <linearGradient id="ta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{ta[0]}"/><stop offset=".5" stop-color="{ta[1]}"/><stop offset="1" stop-color="{ta[2]}"/></linearGradient>
   <clipPath id="cl"><path d="{s['d']}"/></clipPath>
 </defs>
-<g transform="translate(50 50) scale(.93) translate(-50 -50)">
+<g transform="translate(50 50) scale(.94) translate(-50 -50)">
 <path d="{s['d']}" transform="translate(0 3.500)" fill="#000" fill-opacity=".5" stroke="#000" stroke-opacity=".5" stroke-width="5" stroke-linejoin="round"/>
 <path d="{s['d']}" fill="{INK}" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/>
 <path d="{s['d']}" fill="{INK}" stroke="url(#se)" stroke-width="5.500" stroke-linejoin="round"/>
@@ -226,9 +225,9 @@ def write_preview():
     cells = ''.join(f'<img src="../assets/tiles/{rnd.choice(kinds[:5] if rnd.random() > .12 else kinds)}.svg">' for _ in range(64))
     big = ''.join(f'<img src="../assets/tiles/{k}.svg" width="150">' for k in kinds)
     html = f'''<!doctype html><html><head><meta charset="utf-8"><title>Taş tahtası</title><style>
-body{{margin:0;background:#10131f;padding:12px;font:14px sans-serif;color:#dde}}
+body{{margin:0;background:#0d0f16;padding:12px;font:14px sans-serif;color:#dde}}
 .w{{display:flex;flex-wrap:wrap;gap:12px}}
-.b{{display:grid;grid-template-columns:repeat(8,var(--t));background:#23283c;border:4px solid #2b2230;border-radius:8px;width:max-content;padding:2px}}
+.b{{display:grid;grid-template-columns:repeat(8,var(--t));background:#12141c;border:4px solid #2b2230;border-radius:8px;width:max-content;padding:2px}}
 .b img{{width:var(--t);height:var(--t);display:block}} .g{{filter:grayscale(1)}}</style></head><body>
 <div>{big}</div><div class="w"><div class="b" style="--t:40px">{cells}</div><div class="b g" style="--t:40px">{cells}</div><div class="b" style="--t:60px">{cells}</div></div></body></html>'''
     write(os.path.join(ROOT, 'tools', 'tiles-board.html'), html)

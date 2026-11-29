@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
-  <linearGradient id="se" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9ae"/><stop offset=".42" stop-color="#c08a3e"/><stop offset="1" stop-color="#4c2d0c"/></linearGradient>
-  <linearGradient id="ta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffed95"/><stop offset=".5" stop-color="#f3ac19"/><stop offset="1" stop-color="#da8908"/></linearGradient>
+  <linearGradient id="se" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffde0"/><stop offset=".45" stop-color="#ffee4d"/><stop offset="1" stop-color="#ffd000"/></linearGradient>
+  <linearGradient id="ta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff279"/><stop offset=".5" stop-color="#ffdb1d"/><stop offset="1" stop-color="#fbcb00"/></linearGradient>
   <clipPath id="cl"><path d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5Z"/></clipPath>
 </defs>
-<g transform="translate(50 50) scale(.93) translate(-50 -50)">
+<g transform="translate(50 50) scale(.94) translate(-50 -50)">
 <path d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5Z" transform="translate(0 3.500)" fill="#000" fill-opacity=".5" stroke="#000" stroke-opacity=".5" stroke-width="5" stroke-linejoin="round"/>
 <path d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5Z" fill="#0b0c14" stroke="#0b0c14" stroke-width="9" stroke-linejoin="round"/>
 <path d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5Z" fill="#0b0c14" stroke="url(#se)" stroke-width="5.500" stroke-linejoin="round"/>
 <g transform="translate(50 50) scale(.93) translate(-50 -50)">
-<path d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5Z" fill="#e39009" stroke="#0b0c14" stroke-width="3" stroke-linejoin="round"/>
-<g clip-path="url(#cl)"><path d="M50 5 L89 27.5 L63.3 27Z" fill="#fbc830"/><path d="M36.7 27 L50 5 L63.3 27Z" fill="#ffe77d"/><path d="M89 27.5 L89 72.5 L76.5 50Z" fill="#b46804"/><path d="M63.3 27 L89 27.5 L76.5 50Z" fill="#f5b31f"/><path d="M89 72.5 L50 95 L63.3 73Z" fill="#934b01"/><path d="M76.5 50 L89 72.5 L63.3 73Z" fill="#a55b03"/><path d="M50 95 L11 72.5 L36.7 73Z" fill="#b06404"/><path d="M63.3 73 L50 95 L36.7 73Z" fill="#b56804"/><path d="M11 72.5 L11 27.5 L23.5 50Z" fill="#fac52d"/><path d="M36.7 73 L11 72.5 L23.5 50Z" fill="#f0a110"/><path d="M11 27.5 L50 5 L36.7 27Z" fill="#ffdf5b"/><path d="M23.5 50 L11 27.5 L36.7 27Z" fill="#fff3b0"/><path d="M63.3 27 L76.5 50 L63.3 73 L36.7 73 L23.5 50 L36.7 27Z" fill="url(#ta)" stroke="#fff2ab" stroke-opacity=".55" stroke-width="1.200"/></g>
+<path d="M50 5 L89 27.5 L89 72.5 L50 95 L11 72.5 L11 27.5Z" fill="#f9c800" stroke="#0b0c14" stroke-width="3" stroke-linejoin="round"/>
+<g clip-path="url(#cl)"><path d="M50 5 L89 27.5 L63.3 27Z" fill="#ffe639"/><path d="M36.7 27 L50 5 L63.3 27Z" fill="#fff58d"/><path d="M89 27.5 L89 72.5 L76.5 50Z" fill="#e0a700"/><path d="M63.3 27 L89 27.5 L76.5 50Z" fill="#ffdc1f"/><path d="M89 72.5 L50 95 L63.3 73Z" fill="#ce9000"/><path d="M76.5 50 L89 72.5 L63.3 73Z" fill="#d89d00"/><path d="M50 95 L11 72.5 L36.7 73Z" fill="#dda400"/><path d="M63.3 73 L50 95 L36.7 73Z" fill="#e0a800"/><path d="M11 72.5 L11 27.5 L23.5 50Z" fill="#ffe535"/><path d="M36.7 73 L11 72.5 L23.5 50Z" fill="#ffd309"/><path d="M11 27.5 L50 5 L36.7 27Z" fill="#fff16b"/><path d="M23.5 50 L11 27.5 L36.7 27Z" fill="#fffac0"/><path d="M63.3 27 L76.5 50 L63.3 73 L36.7 73 L23.5 50 L36.7 27Z" fill="url(#ta)" stroke="#fff9bb" stroke-opacity=".55" stroke-width="1.200"/></g>
 
 <defs><linearGradient id="bo" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff9b8"/><stop offset="1" stop-color="#ffdf4a"/></linearGradient></defs>
-<path d="M60 10L25 55H45L38 90L76 41H55Z" fill="url(#bo)" stroke="#5c2a00" stroke-width="4" stroke-linejoin="round"/>
+<path d="M60 10L25 55H45L38 90L76 41H55Z" fill="url(#bo)" stroke="#7a4a00" stroke-width="4" stroke-linejoin="round"/>
 <path d="M18 46V33L40 20" stroke="#fff" stroke-opacity=".85" stroke-width="3.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M74 22l1.800 6.200 6.200 1.800-6.200 1.800-1.800 6.200-1.800-6.200-6.200-1.800 6.200-1.800z" fill="#fff"/>
 </g></g></svg>

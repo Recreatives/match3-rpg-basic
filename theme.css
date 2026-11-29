@@ -109,16 +109,16 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 #enemy-hp-bar { background: linear-gradient(180deg, #ff9a80, #d63f30 52%, #8e1d1d); }
 .status-badge { background: rgba(10, 10, 18, 0.85); box-shadow: 0 0 0 1px rgba(227, 189, 117, 0.45); }
 
-/* --- the board: carved sockets in a bronze-rimmed slab (same 4px border) --- */
+/* --- the board: a plain dark slab (same 4px border). No hue and almost no
+   pattern on purpose: only the stones have color, so they stand out --- */
 .grid {
     border-color: #2b2230;
     background:
-        radial-gradient(ellipse at 50% 20%, rgba(130, 150, 225, 0.22), transparent 72%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2306070f'/%3E%3Cstop offset='1' stop-color='%231b2036'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='1.2' y='1.2' width='45.6' height='45.6' rx='9' fill='%2359638f' fill-opacity='.5'/%3E%3Crect x='1.2' y='1.2' width='45.6' height='44.4' rx='9' fill='url%28%23a%29' stroke='%2305060c' stroke-width='1'/%3E%3C/svg%3E") 0 0 / var(--tile-size) var(--tile-size),
-        linear-gradient(180deg, #3a4160, #1e2235);
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='1' y='1' width='46' height='46' rx='8' fill='%2312141c' stroke='%232c303c' stroke-width='1'/%3E%3C/svg%3E") 0 0 / var(--tile-size) var(--tile-size),
+        #1b1d26;
     box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--bronze), 0 0 0 2px #07080f, 0 8px 22px rgba(0, 0, 0, 0.4);
 }
-.mp-grid { background-size: auto, var(--mp-tile-size, 12.5%) var(--mp-tile-size, 12.5%), auto; }
+.mp-grid { background-size: var(--mp-tile-size, 12.5%) var(--mp-tile-size, 12.5%), auto; }
 #pvp-grid { border-color: #5c2430; }
 #coop-grid { border-color: #1f5248; }
 /* the picked tile: its socket lights up */
@@ -190,7 +190,9 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 .auc-detail { border-top: 3px solid var(--rc, #50567a); }
 .soc-party-box { border-color: var(--bronze); }
 .auc-row.clickable:hover, .auc-row.open, .soc-row.clickable:hover { background: rgba(140, 154, 214, 0.2); }
-.history-item { border-radius: 2px 8px 8px 2px; background: linear-gradient(90deg, rgba(120, 134, 190, 0.16), rgba(120, 134, 190, 0.05)); border-left-color: var(--bronze); margin-bottom: 4px; }
+.history-item { border-radius: 2px 8px 8px 2px; background: linear-gradient(90deg, rgba(120, 134, 190, 0.16), rgba(120, 134, 190, 0.05)); margin-bottom: 4px; }
+.history-item:not([class*="rarity-"]) { border-left-color: var(--bronze); }
+.history-item[class*="rarity-"] { border-left: 6px solid var(--tier); background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 34%, #171a27), #171a27 85%); box-shadow: none; }
 .manual-desc, .history-summary div, .history-stats { color: var(--text-dim); }
 .class-table td, table.stat-table td { border-bottom-color: var(--line); }
 .tip-box { border-left-color: var(--bronze-hi); border-radius: 0 8px 8px 0; color: #f0d79c; background: rgba(227, 189, 117, 0.09); }
@@ -244,6 +246,24 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 .inv-muted, .inv-sub, .soc-who small, .clan-head small, .auc-txt small, .auc-seller, .soc-time, .clan-log small { color: var(--text-dim); }
 .overlay-title { text-shadow: 0 2px 0 #1c0f06, 0 0 22px rgba(240, 150, 60, 0.45); }
 .reward-btn { background: var(--plate); border-radius: 7px; }
+
+/* a reward to pick (game.js rewardCard): the whole card is its rarity -
+   color, a ribbon with the name, and 1 to 5 stars */
+.rarity-common { --tier: #aeb8c6; --tier-hi: #56606f; --tier-lo: #303743; }
+.rarity-uncommon { --tier: #4fe07a; --tier-hi: #16753a; --tier-lo: #083d1c; }
+.rarity-rare { --tier: #58b4ff; --tier-hi: #1761c4; --tier-lo: #08306f; }
+.rarity-epic { --tier: #cf86ff; --tier-hi: #7c27cc; --tier-lo: #3c0b72; }
+.rarity-legendary { --tier: #ffc62e; --tier-hi: #b94c00; --tier-lo: #691d00; }
+.reward-btn.reward-card {
+    color: #fff; border: 2px solid var(--tier); border-radius: 9px;
+    background: linear-gradient(160deg, var(--tier-hi), var(--tier-lo));
+    box-shadow: 0 0 0 1px #07080f, inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.reward-card .reward-ribbon { color: #12141c; background: var(--tier); }
+.reward-card b, .reward-card small { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
+.reward-card small { color: #fff; opacity: 1; }
+.reward-card.rarity-epic { box-shadow: 0 0 0 1px #07080f, 0 0 12px rgba(190, 95, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.reward-card.rarity-legendary { border-width: 3px; box-shadow: 0 0 0 1px #07080f, 0 0 20px 2px rgba(255, 180, 30, 0.75), inset 0 0 18px rgba(255, 205, 80, 0.45); }
 .char-card, .char-opt { background: var(--plate); border-color: #454b66; }
 .char-portrait { background: radial-gradient(circle at 50% 35%, #56618e, #171a2b); box-shadow: 0 0 0 1px var(--bronze-lo); }
 .char-xp, .town-xp { background: #090a12; box-shadow: 0 0 0 1px rgba(227, 189, 117, 0.28); }
