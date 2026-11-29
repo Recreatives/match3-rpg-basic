@@ -1150,10 +1150,37 @@ body {
     font-size: clamp(14px, 4.5vw, 22px);
     box-sizing: border-box;
 }
+/* stays in the corner while the window scrolls */
 .close-modal {
-    position: absolute; top: 10px; right: 15px; font-size: 1.5rem;
-    cursor: pointer; color: #bdc3c7;
+    position: sticky; top: -10px; float: right; z-index: 7; margin: -10px -10px 0 8px;
+    display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; box-sizing: border-box;
+    font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--text-dim);
 }
+/* the two windows that hold a battle keep it out of the flow */
+#pvp-modal .close-modal, #coop-modal .close-modal { position: absolute; float: none; top: 8px; right: 8px; margin: 0; }
+.modal-content:has(#pvp-battle[style*="block"]) > .close-modal, .modal-content:has(#coop-battle[style*="block"]) > .close-modal { top: 2px !important; right: 4px !important; width: 24px; height: 24px; font-size: 1rem; }
+/* a window's own header (balance + tabs) that stays while the rest scrolls */
+.win-intro { font-size: 0.8rem; color: var(--text-dim); margin: 0 0 4px; }
+.win-sticky { position: sticky; top: -20px; z-index: 6; margin: 0 -20px; padding: 10px 20px 6px; }
+.win-sticky .stats-bar { margin-bottom: 8px; padding-right: 40px; }
+#shop-status { margin: 6px 0 0 !important; }
+#shop-status:empty { min-height: 0 !important; }
+/* the profile window: one tile per screen */
+.hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.hub-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; margin: 0; padding: 8px 4px; font-size: 0.85rem; line-height: 1.15; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+.hub-ico { font-size: 1.5rem; }
+/* the shop: one card per slot */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px; margin-top: 6px; }
+.shop-card { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; min-width: 0; }
+.shop-art { flex: 0 0 60px; width: 60px; height: 72px; padding: 4px; box-sizing: border-box; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+.shop-body { flex: 1; min-width: 0; }
+.shop-body h4 { margin: 0 0 6px; }
+.shop-buys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.shop-buy { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 44px; padding: 5px 2px; border-radius: 6px; cursor: pointer; font-size: 0.72rem; line-height: 1.15; }
+.shop-buy span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-buy small { font-size: 0.66rem; }
+.shop-buy b { font-size: 0.9rem; white-space: nowrap; }
+.worn-art { flex: 0 0 44px; width: 44px; height: 44px; margin-right: 10px; box-sizing: border-box; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .modal-section { margin-bottom: 20px; border-bottom: 1px solid #555; padding-bottom: 15px; }
 .modal-title { color: var(--accent); margin-top: 0; font-size: 1.4rem; font-family: var(--font-display); }
 h4 { margin-bottom: 5px; color: #3498db; font-size: 1.1rem; }
@@ -1436,7 +1463,7 @@ html.low-graphics-mode *, html.low-graphics-mode *::before, html.low-graphics-mo
 .inv-slot { width: 46px; height: 46px; }
 .inv-slot.filled, .inv-cell { box-shadow: inset 0 0 12px color-mix(in srgb, var(--rc) 35%, transparent); }
 .inv-slot.selected, .inv-cell.selected { outline: 2px solid #fff; outline-offset: 1px; }
-.inv-slot-empty { opacity: 0.28; font-size: 1.2rem; filter: grayscale(1); }
+.inv-slot-empty { font-size: 1.25rem; }
 .inv-icon { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .inv-emoji { font-size: 1.35rem; pointer-events: none; }
 .inv-figure { display: flex; flex-direction: column; align-items: center; min-width: 0; }
@@ -1476,7 +1503,7 @@ html.low-graphics-mode *, html.low-graphics-mode *::before, html.low-graphics-mo
 }
 .inv-grid > .inv-muted { grid-column: 1 / -1; }
 .inv-cell.tall { grid-row: span 2; }
-.inv-cell.unusable::after { content: "⛔"; position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 1px 2px; font-size: 0.55rem; background: rgba(150, 20, 20, 0.22); pointer-events: none; }
+.inv-cell.unusable::after { content: ""; position: absolute; inset: 0; background: rgba(150, 20, 20, 0.22); pointer-events: none; }
 .inv-lvl {
     position: absolute; left: 2px; bottom: 1px; font-size: 0.6rem; line-height: 1; color: #fff;
     text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none;
@@ -1503,17 +1530,25 @@ html.low-graphics-mode *, html.low-graphics-mode *::before, html.low-graphics-mo
 .inv-passive.set { color: #22c55e; }
 .inv-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .inv-act { width: auto !important; margin: 0 !important; flex: 1 1 auto; min-height: 34px; font-size: 0.78rem; }
-.inv-act.primary { background: #2e7d32; }
-.inv-act.upgrade { background: #8e44ad; }
-.inv-act.scrap { background: #7f8c8d; }
-.inv-act.sell { background: #b8860b; }
 .inv-act:disabled { opacity: 0.45; }
 
 /* The shop / inventory modal: taller on phones (the inventory needs the
    room) and a one-line tab row that never spills past the edge. */
 #shop-modal .modal-content { max-height: 94dvh; }
+/* wide screens: two columns of cards; the hero beside the bag */
+@media (min-width: 900px) and (min-height: 601px) {
+    #shop-modal .modal-content { max-width: 860px !important; }
+    .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #inv-root { display: grid; grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto auto; align-items: start; }
+    #inv-root > .inv-doll { grid-column: 1; grid-row: 1 / 4; }
+    #inv-root > .inv-stats { grid-column: 1; grid-row: 4; }
+    #inv-root > .inv-tabs { grid-column: 2; grid-row: 1; }
+    #inv-root > .inv-tools { grid-column: 2; grid-row: 2; }
+    #inv-root > .inv-grid { grid-column: 2; grid-row: 3 / 5; }
+    #inv-root > .inv-detail { grid-column: 1 / -1; grid-row: 5; }
+}
 #shop-tab-btn, #inventory-tab-btn, #prestige-tab-btn {
-    min-width: 0; padding: 8px 4px; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-width: 0; min-height: 38px; padding: 4px; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #shop-modal .stats-bar { padding: 6px; }
 #shop-modal .stats-bar .stat-item { flex-direction: row; gap: 6px; }
@@ -1625,7 +1660,6 @@ html.low-graphics-mode *, html.low-graphics-mode *::before, html.low-graphics-mo
 .soc-tag { color: #9ad0ff; font-weight: 700; }
 .soc-menu { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 8px; background: #161b25; border: 1px solid #2c3444; }
 .soc-menu-btn { margin: 0; width: 100%; text-align: left; font-size: 0.82rem; }
-.soc-menu-btn.danger, .action-btn.danger { background: #7f2020; color: #fff; }
 .soc-privacy { font-size: 0.78rem; color: #cfd8e0; margin-bottom: 6px; }
 .soc-privacy label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .soc-party-box { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 8px; background: #20283a; border: 1px solid #c9a24a66; margin-bottom: 8px; font-size: 0.8rem; color: #e8eef4; }

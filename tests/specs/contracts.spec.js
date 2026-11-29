@@ -247,7 +247,7 @@ describe('i18n completeness', { world: { pixi: false } }, function () {
 });
 
 describe('DOM rules from CLAUDE.md', { world: { pixi: false } }, function () {
-    var JS = ['game.js', 'pvp.js', 'coop.js', 'economy.js', 'items.js', 'achievements.js', 'sharedboard.js', 'graphics.js', 'i18n.js', 'sound.js', 'arena.js', 'moves.js', 'avatar.js', 'hero.js', 'characters.js', 'inventory.js'];
+    var JS = ['game.js', 'pvp.js', 'coop.js', 'economy.js', 'items.js', 'achievements.js', 'sharedboard.js', 'graphics.js', 'i18n.js', 'sound.js', 'arena.js', 'moves.js', 'avatar.js', 'hero.js', 'characters.js', 'inventory.js', 'icons.js'];
     var src = {}, html;
     beforeAll(async function () {
         for (var i = 0; i < JS.length; i++) src[JS[i]] = await readSource(JS[i]);

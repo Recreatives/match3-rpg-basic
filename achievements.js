@@ -112,12 +112,12 @@ function renderAchievements() {
         let active = currentActiveAchievements.includes(def.id);
         let row = document.createElement('div');
         row.className = 'manual-tile';
-        row.style.opacity = lifetime ? '1' : '0.4';
+        row.style.opacity = lifetime ? '1' : '0.65';
         let statusTag = !lifetime ? '' : (active
             ? ` <span style="color:#2ecc71;">● ${t('AKTİF')}</span>`
             : ` <span style="color:#e74c3c;">○ ${t('pasif - tekrar kazan')}</span>`);
         row.innerHTML = `<span class="manual-icon">${lifetime ? def.emoji : '🔒'}</span>
-            <div class="manual-desc"><b>${t(def.name)}</b>${statusTag}<br>${t(def.desc)}<br><span style="color:#f1c40f;">${t(def.bonusDesc)}</span></div>`;
+            <div class="manual-desc"><b>${t(def.name)}</b>${statusTag}<br>${t(def.desc)}<br><span style="color:var(--accent);">${t(def.bonusDesc)}</span></div>`;
         container.appendChild(row);
     });
 }

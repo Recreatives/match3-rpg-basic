@@ -43,8 +43,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@600;800&display=swap&subset=latin-ext">
-    <link rel="stylesheet" href="style.css?v=1.60">
-    <link rel="stylesheet" href="theme.css?v=1.60">
+    <link rel="stylesheet" href="style.css?v=1.61">
+    <link rel="stylesheet" href="theme.css?v=1.61">
     <!-- Cloudflare Turnstile - explicit render mode (explicit.js), not the
          default auto-scanning api.js: the gate's widget container starts
          out inside a display:none element (#auth-gate, until boot() shows
@@ -61,54 +61,54 @@
                 <h1 class="game-logo" lang="en">Pixel Dungeon</h1>
                 <button class="help-btn lang-toggle-btn" onclick="toggleLanguage()" title="Dili değiştir / Switch language">🇬🇧 EN</button>
             </div>
-            <p id="gate-status-msg" style="font-size:0.8rem; color:#f1c40f; min-height:1.1em;"></p>
+            <p id="gate-status-msg" style="font-size:0.8rem; color:var(--accent); min-height:1.1em;"></p>
             <div id="gate-turnstile" style="display:flex; justify-content:center; margin-bottom:8px;"></div>
 
             <div id="gate-view-choice">
-                <p data-i18n-en="Pick an option before continuing - so if you already have an account, you can jump straight to your progress." style="font-size:0.85rem; color:#bdc3c7;">Devam etmeden önce bir seçenek belirle - böylece mevcut bir hesabın varsa ilerlemene hemen ulaşabilirsin.</p>
+                <p data-i18n-en="Pick an option before continuing - so if you already have an account, you can jump straight to your progress." style="font-size:0.85rem; color:var(--text-dim);">Devam etmeden önce bir seçenek belirle - böylece mevcut bir hesabın varsa ilerlemene hemen ulaşabilirsin.</p>
                 <button data-i18n-en="Log In" class="action-btn" onclick="showGateView('login')">Giriş Yap</button>
-                <button data-i18n-en="Create Account" class="action-btn" onclick="showGateView('register')" style="background:#34495e; color:#fff;">Hesap Oluştur</button>
+                <button data-i18n-en="Create Account" class="action-btn quiet" onclick="showGateView('register')">Hesap Oluştur</button>
                 <button data-i18n-en="Continue as Guest" class="loot-btn" style="width:100%;" onclick="gateContinueAsGuest()">Misafir Olarak Devam Et</button>
                 <p style="text-align:center; margin-top:10px;">
-                    <a href="#" data-i18n-en="🔒 Privacy Policy" onclick="toggleModal('privacy-modal'); return false;" style="color:#7f8c8d; font-size:0.75rem;">🔒 Gizlilik Politikası</a>
-                    <span style="color:#7f8c8d; font-size:0.75rem;"> · </span>
-                    <a href="#" data-i18n-en="📜 Terms of Service" onclick="toggleModal('terms-modal'); return false;" style="color:#7f8c8d; font-size:0.75rem;">📜 Kullanım Şartları</a>
+                    <a href="#" data-i18n-en="🔒 Privacy Policy" onclick="toggleModal('privacy-modal'); return false;" style="color:var(--text-faint); font-size:0.75rem;">🔒 Gizlilik Politikası</a>
+                    <span style="color:var(--text-faint); font-size:0.75rem;"> · </span>
+                    <a href="#" data-i18n-en="📜 Terms of Service" onclick="toggleModal('terms-modal'); return false;" style="color:var(--text-faint); font-size:0.75rem;">📜 Kullanım Şartları</a>
                 </p>
             </div>
 
             <div id="gate-view-login" style="display:none;">
-                <input id="gate-login-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                <input id="gate-login-password" type="password" placeholder="Şifre" data-i18n-placeholder-en="Password" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <input id="gate-login-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
+                <input id="gate-login-password" type="password" placeholder="Şifre" data-i18n-placeholder-en="Password" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                 <button data-i18n-en="Log In" class="action-btn" onclick="handleGateLogin()">Giriş Yap</button>
                 <button data-i18n-en="Forgot Password" class="loot-btn" style="width:100%;" onclick="showGateView('forgot')">Şifremi Unuttum</button>
                 <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showGateView('choice')">◀ Geri</button>
             </div>
 
             <div id="gate-view-register" style="display:none;">
-                <input id="gate-register-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                <input id="gate-register-password" type="password" placeholder="Şifre (en az 6 karakter)" data-i18n-placeholder-en="Password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <input id="gate-register-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
+                <input id="gate-register-password" type="password" placeholder="Şifre (en az 6 karakter)" data-i18n-placeholder-en="Password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                 <button data-i18n-en="Send Code" class="action-btn" onclick="handleGateRegister()">Kod Gönder</button>
                 <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showGateView('choice')">◀ Geri</button>
             </div>
 
             <div id="gate-view-verify" style="display:none;">
-                <p data-i18n-en="Enter the code sent to your email." style="font-size:0.8rem; color:#bdc3c7;">Email adresine gönderilen kodu gir.</p>
-                <input id="gate-verify-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <p data-i18n-en="Enter the code sent to your email." style="font-size:0.8rem; color:var(--text-dim);">Email adresine gönderilen kodu gir.</p>
+                <input id="gate-verify-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                 <button data-i18n-en="Verify" class="action-btn" onclick="handleGateVerify()">Doğrula</button>
                 <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showGateView('choice')">◀ Geri</button>
             </div>
 
             <div id="gate-view-forgot" style="display:none;">
-                <p data-i18n-en="We'll send a reset code to your email." style="font-size:0.8rem; color:#bdc3c7;">Email adresine bir sıfırlama kodu gönderelim.</p>
-                <input id="gate-forgot-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <p data-i18n-en="We'll send a reset code to your email." style="font-size:0.8rem; color:var(--text-dim);">Email adresine bir sıfırlama kodu gönderelim.</p>
+                <input id="gate-forgot-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                 <button data-i18n-en="Send Code" class="action-btn" onclick="handleGateForgotPassword()">Kod Gönder</button>
                 <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showGateView('login')">◀ Geri</button>
             </div>
 
             <div id="gate-view-reset" style="display:none;">
-                <p data-i18n-en="Enter the code you received and your new password." style="font-size:0.8rem; color:#bdc3c7;">Email'ine gelen kodu ve yeni şifreni gir.</p>
-                <input id="gate-reset-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                <input id="gate-reset-password" type="password" placeholder="Yeni şifre (en az 6 karakter)" data-i18n-placeholder-en="New password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <p data-i18n-en="Enter the code you received and your new password." style="font-size:0.8rem; color:var(--text-dim);">Email'ine gelen kodu ve yeni şifreni gir.</p>
+                <input id="gate-reset-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
+                <input id="gate-reset-password" type="password" placeholder="Yeni şifre (en az 6 karakter)" data-i18n-placeholder-en="New password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                 <button data-i18n-en="Change Password" class="action-btn" onclick="handleGateResetPassword()">Şifreyi Değiştir</button>
                 <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showGateView('login')">◀ Geri</button>
             </div>
@@ -126,7 +126,7 @@
                 <div class="tip-box" data-i18n-en="<b>Core Loop:</b> Pick a Class ➡ Fight ➡ Win ➡ Choose an item to boost your stats ➡ Repeat.">
                     <b>Çekirdek Döngü:</b> Sınıf Seç ➡ Savaş ➡ Kazan ➡ Statlarını yükseltecek eşya seç ➡ Tekrarla.
                 </div>
-                <button data-i18n-en="🔰 Show Quick Start Tour Again" class="action-btn" style="margin-top:8px;" onclick="replayTutorial()">🔰 Hızlı Başlangıç Turunu Tekrar Göster</button>
+                <button data-i18n-en="🗺️ Show Quick Start Tour Again" class="action-btn" style="margin-top:8px;" onclick="replayTutorial()">🗺️ Hızlı Başlangıç Turunu Tekrar Göster</button>
             </div>
 
             <div class="modal-section">
@@ -233,15 +233,15 @@
                     </tr>
                     <tr>
                         <td data-i18n-en="5-Match">5'li Eşleşme</td>
-                        <td data-i18n-en="<b>3x Effect</b> + <b style='color:#f1c40f'>ULT +30%</b> + <b style='color:#2ecc71'>EXTRA TURN</b>."><b>3x Etki</b> + <b style="color:#f1c40f">ULT +%30</b> + <b style="color:#2ecc71">EKSTRA TUR</b>.</td>
+                        <td data-i18n-en="<b>3x Effect</b> + <b style='color:var(--accent)'>ULT +30%</b> + <b style='color:#2ecc71'>EXTRA TURN</b>."><b>3x Etki</b> + <b style="color:var(--accent)">ULT +%30</b> + <b style="color:#2ecc71">EKSTRA TUR</b>.</td>
                     </tr>
                     <tr>
                         <td data-i18n-en="6-Match">6'lı Eşleşme</td>
-                        <td data-i18n-en="<b>3x Effect</b> + <b style='color:#f1c40f'>ULT +60%</b> + <b style='color:#2ecc71'>EXTRA TURN</b>."><b>3x Etki</b> + <b style="color:#f1c40f">ULT +%60</b> + <b style="color:#2ecc71">EKSTRA TUR</b>.</td>
+                        <td data-i18n-en="<b>3x Effect</b> + <b style='color:var(--accent)'>ULT +60%</b> + <b style='color:#2ecc71'>EXTRA TURN</b>."><b>3x Etki</b> + <b style="color:var(--accent)">ULT +%60</b> + <b style="color:#2ecc71">EKSTRA TUR</b>.</td>
                     </tr>
                     <tr>
                         <td data-i18n-en="7-Match">7'li Eşleşme</td>
-                        <td data-i18n-en="<b>3x Effect</b> + <b style='color:#f1c40f'>ULT +90%</b> + <b style='color:#2ecc71'>EXTRA TURN</b>."><b>3x Etki</b> + <b style="color:#f1c40f">ULT +%90</b> + <b style="color:#2ecc71">EKSTRA TUR</b>.</td>
+                        <td data-i18n-en="<b>3x Effect</b> + <b style='color:var(--accent)'>ULT +90%</b> + <b style='color:#2ecc71'>EXTRA TURN</b>."><b>3x Etki</b> + <b style="color:var(--accent)">ULT +%90</b> + <b style="color:#2ecc71">EKSTRA TUR</b>.</td>
                     </tr>
                 </table>
             </div>
@@ -276,7 +276,7 @@
                     <li data-i18n-en="<b>Last Breath (&lt;1% HP):</b> Choose 5 Items (comeback mechanic)."><b>Son Nefes (<%1 Can):</b> 5 Eşya Seç (Geri dönüş mekaniği).</li>
                     <li data-i18n-en="<b>Boss Kill Bonus:</b> +1 Item on top of the above."><b>Boss Öldürme Bonusu:</b> Yukarıdakine ek +1 Eşya.</li>
                 </ul>
-                <div class="tip-box" style="margin-top:5px; color:#bdc3c7; border-color:#bdc3c7;" data-i18n-en="<b>Rarities:</b> <span style='color:#9d9d9d'>● Common</span>, <span style='color:#e8e8e8'>◐ Normal</span>, <span style='color:#3b82f6'>◆ Magic</span>, <span style='color:#eab308'>★ Rare</span>, <span style='color:#22c55e'>⬡ Set</span>, <span style='color:#f97316'>✦ Legendary</span>, <span style='color:#ef4444'>▲ Primal Legendary</span>, <span style='color:#14b8a6'>✧ Ethereal</span>.">
+                <div class="tip-box" style="margin-top:5px; color:var(--text-dim); border-color:#bdc3c7;" data-i18n-en="<b>Rarities:</b> <span style='color:#9d9d9d'>● Common</span>, <span style='color:#e8e8e8'>◐ Normal</span>, <span style='color:#3b82f6'>◆ Magic</span>, <span style='color:#eab308'>★ Rare</span>, <span style='color:#22c55e'>⬡ Set</span>, <span style='color:#f97316'>✦ Legendary</span>, <span style='color:#ef4444'>▲ Primal Legendary</span>, <span style='color:#14b8a6'>✧ Ethereal</span>.">
                     <b>Nadirlikler:</b> <span style="color:#9d9d9d">● Adi</span>, <span style="color:#e8e8e8">◐ Normal</span>, <span style="color:#3b82f6">◆ Sihirli</span>, <span style="color:#eab308">★ Nadir</span>, <span style="color:#22c55e">⬡ Set</span>, <span style="color:#f97316">✦ Efsanevi</span>, <span style="color:#ef4444">▲ İlksel Efsanevi</span>, <span style="color:#14b8a6">✧ Ethereal</span>.
                 </div>
                 <div class="tip-box" style="margin-top:5px;" data-i18n-en="<b>Rest:</b> Before every new level, you recover 50% of your missing HP.">
@@ -433,7 +433,7 @@
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 15px;">
                 <button data-i18n-en="◀ Back" class="action-btn" id="tutorial-back-btn" style="width:auto; padding: 8px 16px;" onclick="tutorialBack()">◀ Geri</button>
-                <span id="tutorial-progress" style="color:#bdc3c7; font-size:0.85rem;">1 / 5</span>
+                <span id="tutorial-progress" style="color:var(--text-dim); font-size:0.85rem;">1 / 5</span>
                 <button data-i18n-en="Next ▶" class="action-btn" id="tutorial-next-btn" style="width:auto; padding: 8px 16px;" onclick="tutorialNext()">İleri ▶</button>
             </div>
         </div>
@@ -444,17 +444,17 @@
             <span class="close-modal" onclick="toggleModal('profile-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="👤 PROFILE">👤 PROFİL</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Your social, progression, and economy screens - moved here so the top bar doesn't get crowded.">Sosyal, ilerleme ve ekonomi ekranların - üst bar kalabalıklaşmasın diye buraya taşındı.</p>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                    <button data-i18n-en="🏅 Leaderboard" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('leaderboard-modal')">🏅 Lider Tablosu</button>
-                    <button data-i18n-en="👥 Friends" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('friends-modal')">👥 Arkadaşlar</button>
-                    <button data-i18n-en="🛡️ Guild" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('clan-modal')">🛡️ Lonca</button>
-                    <button data-i18n-en="🎖️ Titles" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('titles-modal')">🎖️ Unvanlar</button>
-                    <button data-i18n-en="🌳 Talents" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('talents-modal')">🌳 Yetenekler</button>
-                    <button data-i18n-en="🔄 Trades" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('trade-modal')">🔄 Takaslar</button>
-                    <button data-i18n-en="🏆 Achievements" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('achievements-modal')">🏆 Başarımlar</button>
-                    <button data-i18n-en="🎒 Loot / Stats" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('history-modal')">🎒 Loot / Stats</button>
-                    <button data-i18n-en="🔑 Account" class="loot-btn" style="flex:1 1 auto;" onclick="toggleModal('profile-modal'); toggleModal('account-modal')">🔑 Hesap</button>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Your social, progression, and economy screens - moved here so the top bar doesn't get crowded.">Sosyal, ilerleme ve ekonomi ekranların - üst bar kalabalıklaşmasın diye buraya taşındı.</p>
+                <div class="hub-grid">
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('leaderboard-modal')"><span class="hub-ico" data-ico="medal"></span><span data-i18n-en="Leaderboard">Lider Tablosu</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('friends-modal')"><span class="hub-ico" data-ico="heroes"></span><span data-i18n-en="Friends">Arkadaşlar</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('clan-modal')"><span class="hub-ico" data-ico="shield"></span><span data-i18n-en="Guild">Lonca</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('titles-modal')"><span class="hub-ico" data-ico="crown"></span><span data-i18n-en="Titles">Unvanlar</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('talents-modal')"><span class="hub-ico" data-ico="tree"></span><span data-i18n-en="Talents">Yetenekler</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('trade-modal')"><span class="hub-ico" data-ico="swap"></span><span data-i18n-en="Trades">Takaslar</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('achievements-modal')"><span class="hub-ico" data-ico="trophy"></span><span data-i18n-en="Achievements">Başarımlar</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('history-modal')"><span class="hub-ico" data-ico="bag"></span><span data-i18n-en="Loot / Stats">Loot / Stats</span></button>
+                    <button class="loot-btn hub-tile" onclick="toggleModal('profile-modal'); toggleModal('account-modal')"><span class="hub-ico" data-ico="key"></span><span data-i18n-en="Account">Hesap</span></button>
                 </div>
             </div>
         </div>
@@ -465,52 +465,52 @@
             <span class="close-modal" onclick="toggleModal('account-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🔑 ACCOUNT">🔑 HESAP</h2>
-                <p id="account-status-msg" style="font-size:0.8rem; color:#bdc3c7; min-height:1.1em;"></p>
+                <p id="account-status-msg" style="font-size:0.8rem; color:var(--text-dim); min-height:1.1em;"></p>
 
                 <div id="account-view-status">
                     <p id="account-status-detail" style="font-size:0.85rem;"></p>
                     <button data-i18n-en="Create Account" class="action-btn" id="account-upgrade-btn" onclick="showAccountView('register')">Hesap Oluştur</button>
-                    <button data-i18n-en="Log In With a Different Account" class="action-btn" id="account-switch-btn" onclick="showAccountView('login')" style="background:#34495e; color:#fff;">Farklı Hesapla Giriş Yap</button>
-                    <button data-i18n-en="Log Out" class="action-btn" id="account-logout-btn" onclick="handleAccountLogout()" style="background:#7f2020; color:#fff; display:none;">Çıkış Yap</button>
+                    <button data-i18n-en="Log In With a Different Account" class="action-btn quiet" id="account-switch-btn" onclick="showAccountView('login')">Farklı Hesapla Giriş Yap</button>
+                    <button data-i18n-en="Log Out" class="action-btn danger" id="account-logout-btn" onclick="handleAccountLogout()" style="display:none;">Çıkış Yap</button>
                     <button data-i18n-en="🔒 Privacy Policy" class="loot-btn" style="width:100%; margin-top:4px;" onclick="toggleModal('account-modal'); toggleModal('privacy-modal')">🔒 Gizlilik Politikası</button>
                     <button data-i18n-en="📜 Terms of Service" class="loot-btn" style="width:100%; margin-top:4px;" onclick="toggleModal('account-modal'); toggleModal('terms-modal')">📜 Kullanım Şartları</button>
-                    <button data-i18n-en="🗑️ Permanently Delete My Account" class="action-btn" onclick="handleDeleteAccount()" style="background:#7f2020; color:#fff; margin-top:4px;">🗑️ Hesabımı Kalıcı Olarak Sil</button>
+                    <button data-i18n-en="🗑️ Permanently Delete My Account" class="action-btn danger" onclick="handleDeleteAccount()" style="margin-top:4px;">🗑️ Hesabımı Kalıcı Olarak Sil</button>
                 </div>
 
                 <div id="account-view-register" style="display:none;">
-                    <p data-i18n-en="Set an email and password - your progress (gold, items, PvP rating) is fully preserved." style="font-size:0.8rem; color:#bdc3c7;">Email ve şifre belirle - ilerlemen (altın, eşyalar, PvP derecesi) aynen korunur.</p>
-                    <input id="account-register-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                    <input id="account-register-password" type="password" placeholder="Şifre (en az 6 karakter)" data-i18n-placeholder-en="Password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <p data-i18n-en="Set an email and password - your progress (gold, items, PvP rating) is fully preserved." style="font-size:0.8rem; color:var(--text-dim);">Email ve şifre belirle - ilerlemen (altın, eşyalar, PvP derecesi) aynen korunur.</p>
+                    <input id="account-register-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
+                    <input id="account-register-password" type="password" placeholder="Şifre (en az 6 karakter)" data-i18n-placeholder-en="Password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                     <button data-i18n-en="Send Code" class="action-btn" onclick="handleAccountRegister()">Kod Gönder</button>
                     <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showAccountView('status')">◀ Geri</button>
                 </div>
 
                 <div id="account-view-verify" style="display:none;">
-                    <p data-i18n-en="Enter the code sent to your email." style="font-size:0.8rem; color:#bdc3c7;">Email adresine gönderilen kodu gir.</p>
-                    <input id="account-verify-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <p data-i18n-en="Enter the code sent to your email." style="font-size:0.8rem; color:var(--text-dim);">Email adresine gönderilen kodu gir.</p>
+                    <input id="account-verify-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                     <button data-i18n-en="Verify" class="action-btn" onclick="handleAccountVerify()">Doğrula</button>
                     <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showAccountView('status')">◀ Geri</button>
                 </div>
 
                 <div id="account-view-login" style="display:none;">
-                    <input id="account-login-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                    <input id="account-login-password" type="password" placeholder="Şifre" data-i18n-placeholder-en="Password" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <input id="account-login-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
+                    <input id="account-login-password" type="password" placeholder="Şifre" data-i18n-placeholder-en="Password" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                     <button data-i18n-en="Log In" class="action-btn" onclick="handleAccountLogin()">Giriş Yap</button>
                     <button data-i18n-en="Forgot Password" class="loot-btn" style="width:100%;" onclick="showAccountView('forgot')">Şifremi Unuttum</button>
                     <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showAccountView('status')">◀ Geri</button>
                 </div>
 
                 <div id="account-view-forgot" style="display:none;">
-                    <p data-i18n-en="We'll send a reset code to your email." style="font-size:0.8rem; color:#bdc3c7;">Email adresine bir sıfırlama kodu gönderelim.</p>
-                    <input id="account-forgot-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <p data-i18n-en="We'll send a reset code to your email." style="font-size:0.8rem; color:var(--text-dim);">Email adresine bir sıfırlama kodu gönderelim.</p>
+                    <input id="account-forgot-email" type="email" placeholder="Email" data-i18n-placeholder-en="Email" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                     <button data-i18n-en="Send Code" class="action-btn" onclick="handleAccountForgotPassword()">Kod Gönder</button>
                     <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showAccountView('login')">◀ Geri</button>
                 </div>
 
                 <div id="account-view-reset" style="display:none;">
-                    <p data-i18n-en="Enter the code you received and your new password." style="font-size:0.8rem; color:#bdc3c7;">Email'ine gelen kodu ve yeni şifreni gir.</p>
-                    <input id="account-reset-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                    <input id="account-reset-password" type="password" placeholder="Yeni şifre (en az 6 karakter)" data-i18n-placeholder-en="New password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <p data-i18n-en="Enter the code you received and your new password." style="font-size:0.8rem; color:var(--text-dim);">Email'ine gelen kodu ve yeni şifreni gir.</p>
+                    <input id="account-reset-code" type="text" inputmode="numeric" maxlength="10" placeholder="Kod" data-i18n-placeholder-en="Code" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
+                    <input id="account-reset-password" type="password" placeholder="Yeni şifre (en az 6 karakter)" data-i18n-placeholder-en="New password (min. 6 characters)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                     <button data-i18n-en="Change Password" class="action-btn" onclick="handleAccountResetPassword()">Şifreyi Değiştir</button>
                     <button data-i18n-en="◀ Back" class="loot-btn" style="width:100%;" onclick="showAccountView('login')">◀ Geri</button>
                 </div>
@@ -548,7 +548,7 @@
             <span class="close-modal" onclick="toggleModal('terms-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="📜 TERMS OF SERVICE">📜 KULLANIM ŞARTLARI</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="By playing this game, you accept the terms below. This is a simple text written for a small hobby project - the goal isn't to scare you, it's to set a fair ground for everyone.">Bu oyunu oynayarak aşağıdaki şartları kabul etmiş olursun. Bu, küçük bir hobi projesi için yazılmış basit bir metindir - amaç seni korkutmak değil, herkes için adil bir zemin oluşturmak.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="By playing this game, you accept the terms below. This is a simple text written for a small hobby project - the goal isn't to scare you, it's to set a fair ground for everyone.">Bu oyunu oynayarak aşağıdaki şartları kabul etmiş olursun. Bu, küçük bir hobi projesi için yazılmış basit bir metindir - amaç seni korkutmak değil, herkes için adil bir zemin oluşturmak.</p>
 
                 <h4 data-i18n-en="Your account is your responsibility">Hesabın senin sorumluluğun</h4>
                 <p style="font-size:0.85rem;" data-i18n-en="Don't share your password with anyone. You're responsible for anything done through your account.">Şifreni kimseyle paylaşma. Hesabından yapılan işlemlerden sen sorumlusun.</p>
@@ -581,17 +581,17 @@
             <span class="close-modal" onclick="toggleModal('report-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🚩 REPORT">🚩 ŞİKAYET ET</h2>
-                <p id="report-target-label" style="font-size:0.85rem; color:#bdc3c7;"></p>
-                <select id="report-reason-select" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <p id="report-target-label" style="font-size:0.85rem; color:var(--text-dim);"></p>
+                <select id="report-reason-select" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;">
                     <option value="Taciz / Zorbalık" data-i18n-en="Harassment / Bullying">Taciz / Zorbalık</option>
                     <option value="Spam" data-i18n-en="Spam">Spam</option>
                     <option value="Uygunsuz İsim" data-i18n-en="Inappropriate Name">Uygunsuz İsim</option>
                     <option value="Hile / Kötüye Kullanım" data-i18n-en="Cheating / Abuse">Hile / Kötüye Kullanım</option>
                     <option value="Diğer" data-i18n-en="Other">Diğer</option>
                 </select>
-                <textarea id="report-detail-input" placeholder="Detay yaz (opsiyonel)" data-i18n-placeholder-en="Add detail (optional)" maxlength="450" rows="3" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff; resize:vertical;"></textarea>
-                <button data-i18n-en="Submit Report" class="action-btn" onclick="submitReport()" style="background:#7f2020; color:#fff;">Şikayet Gönder</button>
-                <p id="report-status" style="font-size:0.75rem; color:#f1c40f; min-height:1.1em;"></p>
+                <textarea id="report-detail-input" placeholder="Detay yaz (opsiyonel)" data-i18n-placeholder-en="Add detail (optional)" maxlength="450" rows="3" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; resize:vertical;"></textarea>
+                <button data-i18n-en="Submit Report" class="action-btn danger" onclick="submitReport()">Şikayet Gönder</button>
+                <p id="report-status" style="font-size:0.75rem; color:var(--accent); min-height:1.1em;"></p>
             </div>
         </div>
     </div>
@@ -602,7 +602,7 @@
             <div class="modal-section">
                 <h2 class="modal-title" data-i18n-en="📊 STATS & ITEMS">📊 STATLAR & EŞYALAR</h2>
 
-                <h4 data-i18n-en="WALLET">CÜZDAN <span id="wallet-status" style="font-weight:normal; color:#7f8c8d; font-size:0.75rem;"></span></h4>
+                <h4 data-i18n-en="WALLET">CÜZDAN <span id="wallet-status" style="font-weight:normal; color:var(--text-faint); font-size:0.75rem;"></span></h4>
                 <div class="stats-bar" style="grid-template-columns: repeat(2, 1fr);">
                     <div class="stat-item" title="Altın" data-i18n-title-en="Gold"><span>🪙</span><span id="wallet-gold" class="stat-val">–</span></div>
                     <div class="stat-item" title="Hammadde" data-i18n-title-en="Materials"><span>🪨</span><span id="wallet-materials" class="stat-val">–</span></div>
@@ -612,7 +612,7 @@
             <div class="modal-section" id="history-equipped-slots"></div>
             <div class="modal-section">
                 <h4 data-i18n-en="🎒 STATS EARNED THIS RUN">🎒 BU KOŞUDA KAZANILAN STATLAR</h4>
-                <p style="font-size:0.75rem; color:#7f8c8d; margin-top:-4px;" data-i18n-en="Don't confuse this with your permanent items - these are temporary picks for this run (run) only, reset when you die.">Kalıcı eşyalarınla karıştırma - bunlar sadece bu koşuya (run) özel, ölünce sıfırlanan geçici seçimler.</p>
+                <p style="font-size:0.75rem; color:var(--text-faint); margin-top:-4px;" data-i18n-en="Don't confuse this with your permanent items - these are temporary picks for this run (run) only, reset when you die.">Kalıcı eşyalarınla karıştırma - bunlar sadece bu koşuya (run) özel, ölünce sıfırlanan geçici seçimler.</p>
                 <p data-i18n-en="Total stats earned from items this run:">Bu run'da eşyalardan kazanılan toplam statlar:</p>
                 <div id="total-stats-summary" class="history-summary">
                     </div>
@@ -629,7 +629,7 @@
             <span class="close-modal" onclick="toggleModal('shop-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🛒 SHOP & INVENTORY">🛒 DÜKKAN & ENVANTER</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Only EQUIPPED items' stats count - owning them isn't enough. Equipping all pieces of a set unlocks an extra set bonus. Grey/White/Blue can be bought from the shop; Yellow/Green/Orange/Red/Teal only drop by chance after battle.">Sadece KUŞANILAN eşyaların statları geçerli - sahip olmak yetmez. Bir setin tüm parçalarını kuşanınca ekstra set bonusu açılır. Grey/White/Blue dükkandan alınabilir; Yellow/Green/Orange/Red/Teal sadece savaş sonrası şansla düşer.</p>
+                <p class="win-intro" data-i18n-en="Only EQUIPPED items' stats count - owning them isn't enough. Equipping all pieces of a set unlocks an extra set bonus. Grey/White/Blue can be bought from the shop; Yellow/Green/Orange/Red/Teal only drop by chance after battle.">Sadece KUŞANILAN eşyaların statları geçerli - sahip olmak yetmez. Bir setin tüm parçalarını kuşanınca ekstra set bonusu açılır. Grey/White/Blue dükkandan alınabilir; Yellow/Green/Orange/Red/Teal sadece savaş sonrası şansla düşer.</p>
                 <!-- Sticky so the gold/materials total and tab switcher stay
                      visible while scrolled through a long shop/inventory
                      list - otherwise buying something scrolled far down
@@ -637,18 +637,19 @@
                      without scrolling all the way back up first. Negative
                      top + matching padding/margin cancels out
                      .modal-content's own 20px padding so this sticks flush
-                     to the modal's actual top edge, not 20px below it. -->
-                <div style="position:sticky; top:-20px; z-index:5; background:#22273b; padding-top:20px; margin-top:-20px;">
+                     to the modal's actual top edge, not 20px below it
+                     (.win-sticky, style.css). -->
+                <div class="win-sticky">
                     <div class="stats-bar" style="grid-template-columns: repeat(2, 1fr); margin-bottom:10px;">
                         <div class="stat-item" title="Altın" data-i18n-title-en="Gold"><span>🪙</span><span id="wallet-gold-shop" class="stat-val">–</span></div>
                         <div class="stat-item" title="Hammadde" data-i18n-title-en="Materials"><span>🪨</span><span id="wallet-materials-shop" class="stat-val">–</span></div>
                     </div>
-                    <div style="display:flex; gap:6px; margin-bottom:10px;">
-                        <button data-i18n-en="🛒 Shop" id="shop-tab-btn" class="action-btn" style="margin:0; width:auto; flex:1;" onclick="switchShopTab('shop')">🛒 Dükkan</button>
-                        <button data-i18n-en="🎒 Inventory" id="inventory-tab-btn" class="action-btn" style="margin:0; width:auto; flex:1; background:#555; color:#ccc;" onclick="switchShopTab('inventory')">🎒 Envanter</button>
-                        <button data-i18n-en="🌟 Prestige" id="prestige-tab-btn" class="action-btn" style="margin:0; width:auto; flex:1; background:#555; color:#ccc;" onclick="switchShopTab('prestige')">🌟 Prestij</button>
+                    <div class="inv-tabs">
+                        <button data-i18n-en="🛒 Shop" id="shop-tab-btn" class="inv-tab on" onclick="switchShopTab('shop')">🛒 Dükkan</button>
+                        <button data-i18n-en="🎒 Inventory" id="inventory-tab-btn" class="inv-tab" onclick="switchShopTab('inventory')">🎒 Envanter</button>
+                        <button data-i18n-en="🌟 Prestige" id="prestige-tab-btn" class="inv-tab" onclick="switchShopTab('prestige')">🌟 Prestij</button>
                     </div>
-                    <p id="shop-status" style="font-size:0.8rem; color:#f1c40f; min-height:1.2em; margin:0;"></p>
+                    <p id="shop-status" style="font-size:0.8rem; color:var(--accent); min-height:1.2em; margin:0;"></p>
                 </div>
                 <div id="shop-items"></div>
                 <div id="prestige-panel" style="display:none;"></div>
@@ -662,7 +663,7 @@
         <div class="modal-content" style="max-width: 480px;">
             <span class="close-modal" onclick="toggleModal('auction-modal')">×</span>
             <h2 class="modal-title" data-i18n-en="📜 AUCTION HALL">📜 MÜZAYEDE SALONU</h2>
-            <p style="font-size:0.78rem; color:#bdc3c7; margin:0 0 8px;" data-i18n-en="Fixed price, the first buyer gets it. 5% of every sale is burned. A listing runs 48 hours; unsold items go back to your shared stash. Bought items arrive in your shared stash.">Sabit fiyat, ilk alan alır. Her satışın %5'i komisyon olarak yakılır. İlan 48 saat kalır; satılmayan eşya ortak depona döner. Satın aldıkların ortak depona gelir.</p>
+            <p style="font-size:0.78rem; color:var(--text-dim); margin:0 0 8px;" data-i18n-en="Fixed price, the first buyer gets it. 5% of every sale is burned. A listing runs 48 hours; unsold items go back to your shared stash. Bought items arrive in your shared stash.">Sabit fiyat, ilk alan alır. Her satışın %5'i komisyon olarak yakılır. İlan 48 saat kalır; satılmayan eşya ortak depona döner. Satın aldıkların ortak depona gelir.</p>
             <div class="auc-head">
                 <span>🪙 <b id="auction-gold">–</b></span>
                 <div class="inv-tabs">
@@ -671,7 +672,7 @@
                     <button id="auction-tab-mine" class="inv-tab" onclick="switchAuctionTab('mine')" data-i18n-en="My listings">İlanlarım</button>
                 </div>
             </div>
-            <p id="auction-status" style="font-size:0.8rem; color:#f1c40f; min-height:1.2em; margin:6px 0;"></p>
+            <p id="auction-status" style="font-size:0.8rem; color:var(--accent); min-height:1.2em; margin:6px 0;"></p>
             <div id="auction-body"></div>
         </div>
     </div>
@@ -681,10 +682,10 @@
             <span class="close-modal" onclick="toggleModal('daily-login-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🎁 DAILY REWARD">🎁 GÜNLÜK ÖDÜL</h2>
-                <p id="daily-login-streak" style="font-size:0.9rem; color:#bdc3c7;">Seri: 0 gün</p>
-                <p style="font-size:0.8rem; color:#7f8c8d;" data-i18n-en="Log in every day, your reward grows until day 7 (then stays fixed).">Her gün giriş yap, ödülün 7. güne kadar büyüsün (sonra sabit kalır).</p>
-                <button data-i18n-en="Claim Reward" id="daily-login-claim-btn" class="overlay-btn" style="width:100%; margin-top:10px;" onclick="handleClaimDailyReward()">Ödülü Al</button>
-                <p id="daily-login-status" style="font-size:0.8rem; color:#f1c40f; margin-top:8px; min-height:1.2em;"></p>
+                <p id="daily-login-streak" style="font-size:0.9rem; color:var(--text-dim);">Seri: 0 gün</p>
+                <p style="font-size:0.8rem; color:var(--text-faint);" data-i18n-en="Log in every day, your reward grows until day 7 (then stays fixed).">Her gün giriş yap, ödülün 7. güne kadar büyüsün (sonra sabit kalır).</p>
+                <button data-i18n-en="Claim Reward" id="daily-login-claim-btn" class="overlay-btn" style="width:100%; margin:10px 0 0;" onclick="handleClaimDailyReward()">Ödülü Al</button>
+                <p id="daily-login-status" style="font-size:0.8rem; color:var(--accent); margin-top:8px; min-height:1.2em;"></p>
             </div>
             <div class="modal-section" style="border-bottom:none; text-align:left;">
                 <h4 data-i18n-en="📋 DAILY QUESTS">📋 GÜNLÜK GÖREVLER</h4>
@@ -698,17 +699,17 @@
             <span class="close-modal" onclick="toggleModal('leaderboard-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🏅 GOLD LEADERBOARD">🏅 ALTIN SIRALAMASI</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="The 10 players with the most gold.">En çok altına sahip 10 oyuncu.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="The 10 players with the most gold.">En çok altına sahip 10 oyuncu.</p>
                 <div style="display:flex; gap:6px; margin-bottom:8px;">
-                    <input id="display-name-input" type="text" placeholder="Takma adın (Ad#1234 etiketi otomatik)" data-i18n-placeholder-en="Your nickname (the #1234 tag is automatic)" maxlength="16" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <input id="display-name-input" type="text" placeholder="Takma adın (Ad#1234 etiketi otomatik)" data-i18n-placeholder-en="Your nickname (the #1234 tag is automatic)" maxlength="16" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px;">
                     <button data-i18n-en="Save" class="action-btn" style="width:auto; margin:0;" onclick="submitDisplayName()">Kaydet</button>
                 </div>
-                <p id="leaderboard-name-status" style="font-size:0.75rem; color:#f1c40f; min-height:1.1em;"></p>
+                <p id="leaderboard-name-status" style="font-size:0.75rem; color:var(--accent); min-height:1.1em;"></p>
                 <div id="leaderboard-list"></div>
             </div>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🗡️ PvP RANKING">🗡️ PvP SIRALAMASI</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Every PvP match won raises your rating, every loss lowers it.">Kazanılan her PvP maçı derece (rating) kazandırır, kaybedilen düşürür.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Every PvP match won raises your rating, every loss lowers it.">Kazanılan her PvP maçı derece (rating) kazandırır, kaybedilen düşürür.</p>
                 <div id="pvp-leaderboard-list"></div>
             </div>
         </div>
@@ -719,22 +720,22 @@
             <span class="close-modal" onclick="toggleModal('friends-modal')">×</span>
             <div id="friends-roster-view" class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="👥 FRIENDS">👥 ARKADAŞLAR</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Type a player's full name (Name#1234) and send a request.">Bir oyuncunun tam adını (Ad#1234) yazıp istek gönder.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Type a player's full name (Name#1234) and send a request.">Bir oyuncunun tam adını (Ad#1234) yazıp istek gönder.</p>
                 <div style="display:flex; gap:6px; margin-bottom:8px;">
-                    <input id="friend-request-input" type="text" placeholder="Arkadaşının takma adı" data-i18n-placeholder-en="Your friend's nickname" maxlength="24" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                    <input id="friend-request-input" type="text" placeholder="Arkadaşının takma adı" data-i18n-placeholder-en="Your friend's nickname" maxlength="24" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px;">
                     <button data-i18n-en="Add" class="action-btn" style="width:auto; margin:0;" onclick="submitFriendRequest()">Ekle</button>
                 </div>
-                <p id="friends-status" style="font-size:0.75rem; color:#f1c40f; min-height:1.1em;"></p>
+                <p id="friends-status" style="font-size:0.75rem; color:var(--accent); min-height:1.1em;"></p>
                 <div id="friends-list"></div>
             </div>
 
             <div id="friend-chat-view" class="modal-section" style="border-bottom:none; display:none;">
                 <button data-i18n-en="◀ Back" class="action-btn" style="width:auto; margin:0 0 8px; padding:4px 10px; font-size:0.8rem;" onclick="closeConversation()">◀ Geri</button>
-                <button data-i18n-en="🚩 Report" class="action-btn" style="width:auto; margin:0 0 8px 6px; padding:4px 10px; font-size:0.8rem; background:#7f2020; color:#fff;" onclick="openReportModal(dmActiveFriendId, document.getElementById('friend-chat-name').innerText, 'mesaj')">🚩 Şikayet Et</button>
+                <button data-i18n-en="🚩 Report" class="action-btn danger" style="width:auto; margin:0 0 8px 6px; padding:4px 10px; font-size:0.8rem;" onclick="openReportModal(dmActiveFriendId, document.getElementById('friend-chat-name').innerText, 'mesaj')">🚩 Şikayet Et</button>
                 <h2 class="modal-title" id="friend-chat-name" style="font-size:1.1rem;"></h2>
                 <div id="chat-messages" style="height:220px; overflow-y:auto; background:rgba(0,0,0,0.2); border-radius:6px; padding:8px; margin-bottom:8px;"></div>
                 <div style="display:flex; gap:6px;">
-                    <input id="chat-input" type="text" placeholder="Bir mesaj yaz…" data-i18n-placeholder-en="Write a message…" maxlength="500" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;" onkeydown="if(event.key==='Enter') submitChatMessage();">
+                    <input id="chat-input" type="text" placeholder="Bir mesaj yaz…" data-i18n-placeholder-en="Write a message…" maxlength="500" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px;" onkeydown="if(event.key==='Enter') submitChatMessage();">
                     <button data-i18n-en="Send" class="action-btn" style="width:auto; margin:0;" onclick="submitChatMessage()">Gönder</button>
                 </div>
             </div>
@@ -742,14 +743,14 @@
             <div id="trade-compose-view" class="modal-section" style="border-bottom:none; display:none;">
                 <button data-i18n-en="◀ Back" class="action-btn" style="width:auto; margin:0 0 8px; padding:4px 10px; font-size:0.8rem;" onclick="closeTradeComposer()">◀ Geri</button>
                 <h2 class="modal-title" id="trade-compose-name" style="font-size:1.1rem;"></h2>
-                <p style="font-size:0.8rem; color:#bdc3c7; margin:0 0 6px;" data-i18n-en="You're giving:">Senin verdiğin:</p>
-                <select id="trade-my-item-select" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;"></select>
-                <input id="trade-my-gold-input" type="number" min="0" placeholder="+ Altın (opsiyonel)" data-i18n-placeholder-en="+ Gold (optional)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:12px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
-                <p style="font-size:0.8rem; color:#bdc3c7; margin:0 0 6px;" data-i18n-en="You want in return:">Karşılığında istediğin:</p>
-                <select id="trade-their-item-select" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;"></select>
-                <input id="trade-their-gold-input" type="number" min="0" placeholder="+ Altın (opsiyonel)" data-i18n-placeholder-en="+ Gold (optional)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
+                <p style="font-size:0.8rem; color:var(--text-dim); margin:0 0 6px;" data-i18n-en="You're giving:">Senin verdiğin:</p>
+                <select id="trade-my-item-select" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;"></select>
+                <input id="trade-my-gold-input" type="number" min="0" placeholder="+ Altın (opsiyonel)" data-i18n-placeholder-en="+ Gold (optional)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:12px; border-radius:6px;">
+                <p style="font-size:0.8rem; color:var(--text-dim); margin:0 0 6px;" data-i18n-en="You want in return:">Karşılığında istediğin:</p>
+                <select id="trade-their-item-select" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:6px; border-radius:6px;"></select>
+                <input id="trade-their-gold-input" type="number" min="0" placeholder="+ Altın (opsiyonel)" data-i18n-placeholder-en="+ Gold (optional)" style="width:100%; box-sizing:border-box; padding:8px; margin-bottom:8px; border-radius:6px;">
                 <button data-i18n-en="Send Offer" class="overlay-btn" style="width:100%; margin:0;" onclick="submitTradeOffer()">Teklifi Gönder</button>
-                <p id="trade-compose-status" style="font-size:0.75rem; color:#f1c40f; margin-top:8px; min-height:1.1em;"></p>
+                <p id="trade-compose-status" style="font-size:0.75rem; color:var(--accent); margin-top:8px; min-height:1.1em;"></p>
             </div>
         </div>
     </div>
@@ -759,7 +760,7 @@
             <span class="close-modal" onclick="toggleModal('trade-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🔄 TRADES">🔄 TAKASLAR</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Your pending trade offers. To send a new offer, press the 🔄 next to a friend in Friends.">Bekleyen takas tekliflerin. Yeni bir teklif göndermek için Arkadaşlar'dan bir arkadaşının yanındaki 🔄'ya bas.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Your pending trade offers. To send a new offer, press the 🔄 next to a friend in Friends.">Bekleyen takas tekliflerin. Yeni bir teklif göndermek için Arkadaşlar'dan bir arkadaşının yanındaki 🔄'ya bas.</p>
                 <div id="trade-offers-list"></div>
             </div>
         </div>
@@ -800,7 +801,7 @@
             <span class="close-modal" onclick="toggleModal('guild-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🛡️ GUILD">🛡️ LONCA</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Found a guild or join an existing one. You can only be in one guild at a time.">Bir lonca kur ya da mevcut birine katıl. Aynı anda sadece bir loncada olabilirsin.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Found a guild or join an existing one. You can only be in one guild at a time.">Bir lonca kur ya da mevcut birine katıl. Aynı anda sadece bir loncada olabilirsin.</p>
                 <div id="guild-panel"></div>
             </div>
         </div>
@@ -811,7 +812,7 @@
             <span class="close-modal" onclick="toggleModal('titles-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🎖️ TITLES">🎖️ UNVANLAR</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Equip titles unlocked through your achievements - shown next to your name on the Leaderboard, PvP Ranking, and Friends.">Başarıların sayesinde açılan unvanları kuşan - Lider Tablosu, PvP Sıralaması ve Arkadaşlar'da adının yanında görünür.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Equip titles unlocked through your achievements - shown next to your name on the Leaderboard, PvP Ranking, and Friends.">Başarıların sayesinde açılan unvanları kuşan - Lider Tablosu, PvP Sıralaması ve Arkadaşlar'da adının yanında görünür.</p>
                 <div id="titles-list"></div>
             </div>
         </div>
@@ -822,7 +823,7 @@
             <span class="close-modal" onclick="toggleModal('talents-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🌳 TALENTS">🌳 YETENEKLER</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="Permanent bonuses for this character - once learned, they stay active on every run. Your character earns a point every 5 levels (and every mastery point after level 50).">Bu karakterin kalıcı bonusları - bir kez öğrenilince her koşuda aktif kalır. Karakterin her 5 seviyede bir puan kazanır (50. seviyeden sonra her ustalık puanında da).</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="Permanent bonuses for this character - once learned, they stay active on every run. Your character earns a point every 5 levels (and every mastery point after level 50).">Bu karakterin kalıcı bonusları - bir kez öğrenilince her koşuda aktif kalır. Karakterin her 5 seviyede bir puan kazanır (50. seviyeden sonra her ustalık puanında da).</p>
                 <div id="talents-list"></div>
             </div>
         </div>
@@ -833,7 +834,7 @@
             <span class="close-modal" onclick="toggleModal('achievements-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🏆 ACHIEVEMENTS">🏆 BAŞARIMLAR</h2>
-                <p style="font-size:0.8rem; color:#bdc3c7;" data-i18n-en="A badge earned once stays on your list permanently, but its stat bonus only applies while ACTIVE - dying/losing resets the bonuses, you need to pull off the same feat again to reactivate it.">Bir kez kazanılan rozet listende kalıcı kalır, ama stat bonusu sadece AKTİFKEN geçerli - öldüğünde/kaybettiğinde bonuslar sıfırlanır, aynı anı tekrar yaşayarak yeniden aktif etmen gerekir.</p>
+                <p style="font-size:0.8rem; color:var(--text-dim);" data-i18n-en="A badge earned once stays on your list permanently, but its stat bonus only applies while ACTIVE - dying/losing resets the bonuses, you need to pull off the same feat again to reactivate it.">Bir kez kazanılan rozet listende kalıcı kalır, ama stat bonusu sadece AKTİFKEN geçerli - öldüğünde/kaybettiğinde bonuslar sıfırlanır, aynı anı tekrar yaşayarak yeniden aktif etmen gerekir.</p>
                 <div id="achievement-list"></div>
             </div>
         </div>
@@ -844,23 +845,23 @@
             <span class="close-modal" onclick="toggleModal('pvp-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🗡️ PvP DUEL">🗡️ PVP DÜELLOSU</h2>
-                <p style="font-size:0.85rem; color:#bdc3c7;" data-i18n-en="Real-time 1v1 - same rules as solo (match multipliers, L/T shapes, extra turns, class ultimates). You fight with the class you picked in the main menu. Your opponent's HP is deliberately hidden.">Gerçek zamanlı 1v1 - tek oyunculu ile aynı kurallar (eşleşme çarpanları, L/T şekilleri, ekstra tur, sınıf ultimateleri). Ana menüde seçtiğin sınıfla savaşırsın. Rakibin canı bilerek gizli.</p>
+                <p style="font-size:0.85rem; color:var(--text-dim);" data-i18n-en="Real-time 1v1 - same rules as solo (match multipliers, L/T shapes, extra turns, class ultimates). You fight with the class you picked in the main menu. Your opponent's HP is deliberately hidden.">Gerçek zamanlı 1v1 - tek oyunculu ile aynı kurallar (eşleşme çarpanları, L/T şekilleri, ekstra tur, sınıf ultimateleri). Ana menüde seçtiğin sınıfla savaşırsın. Rakibin canı bilerek gizli.</p>
 
                 <div id="pvp-setup">
                     <button data-i18n-en="⚡ Quick Match" id="pvp-quickmatch-btn" class="overlay-btn" style="width:100%; margin:0 0 6px;" onclick="pvpStartQuickMatch()">⚡ Hızlı Eşleşme</button>
                     <button data-i18n-en="Cancel Search" id="pvp-cancel-quickmatch-btn" class="action-btn" style="width:100%; margin:0 0 10px; display:none;" onclick="pvpCancelQuickMatch()">Aramayı İptal Et</button>
-                    <p style="font-size:0.75rem; color:#7f8c8d; text-align:center; margin:0 0 10px;" data-i18n-en="— or share a room code with a friend —">— veya bir arkadaşınla oda kodu paylaş —</p>
-                    <input id="pvp-room-input" type="text" placeholder="ODA KODU (örn. TEST1)" data-i18n-placeholder-en="ROOM CODE (e.g. TEST1)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff; text-transform:uppercase;">
+                    <p style="font-size:0.75rem; color:var(--text-faint); text-align:center; margin:0 0 10px;" data-i18n-en="— or share a room code with a friend —">— veya bir arkadaşınla oda kodu paylaş —</p>
+                    <input id="pvp-room-input" type="text" placeholder="ODA KODU (örn. TEST1)" data-i18n-placeholder-en="ROOM CODE (e.g. TEST1)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:8px; border-radius:6px; text-transform:uppercase;">
                     <div style="display:flex; gap:6px;">
                         <button data-i18n-en="Join Room" class="overlay-btn" style="flex:1; margin:0;" onclick="pvpJoinRoom()">Odaya Katıl</button>
-                        <button data-i18n-en="👁️ Watch" class="action-btn" style="flex:1; margin:0;" onclick="pvpWatchRoom()">👁️ İzle</button>
+                        <button data-i18n-en="👁️ Watch" class="action-btn quiet" style="flex:1; margin:0;" onclick="pvpWatchRoom()">👁️ İzle</button>
                     </div>
-                    <p id="pvp-status" style="font-size:0.8rem; color:#f1c40f; margin-top:8px;"></p>
-                    <p style="font-size:0.75rem; color:#7f8c8d;" data-i18n-en='Once both of you type the same code, the match starts automatically. To just watch a match, type the code and press "Watch".'>İki kişi de aynı kodu yazıp katılınca eşleşme otomatik başlar. Bir maçı sadece izlemek istersen kodu yazıp "İzle"ye bas.</p>
+                    <p id="pvp-status" style="font-size:0.8rem; color:var(--accent); margin-top:8px;"></p>
+                    <p style="font-size:0.75rem; color:var(--text-faint);" data-i18n-en='Once both of you type the same code, the match starts automatically. To just watch a match, type the code and press "Watch".'>İki kişi de aynı kodu yazıp katılınca eşleşme otomatik başlar. Bir maçı sadece izlemek istersen kodu yazıp "İzle"ye bas.</p>
                 </div>
 
                 <div id="pvp-spectate-view" style="display:none;">
-                    <p style="text-align:center; font-size:0.75rem; color:#7f8c8d; margin:0 0 8px;" data-i18n-en="👁️ Spectator mode - you're only watching, you can't play.">👁️ İzleyici modu - sadece izliyorsun, oynayamazsın.</p>
+                    <p style="text-align:center; font-size:0.75rem; color:var(--text-faint); margin:0 0 8px;" data-i18n-en="👁️ Spectator mode - you're only watching, you can't play.">👁️ İzleyici modu - sadece izliyorsun, oynayamazsın.</p>
                     <div id="pvp-spectate-status"></div>
                     <div class="grid mp-grid" id="pvp-spectate-grid" style="margin: 0 auto 10px;"></div>
                     <button data-i18n-en="Stop Watching" class="action-btn" style="width:100%; margin:0;" onclick="pvpStopWatching()">İzlemeyi Bırak</button>
@@ -883,7 +884,7 @@
                         <div class="arena-slot slot-left" id="pvp-my-sprite" data-arena="pvp" data-side="left"></div>
                         <div class="arena-slot slot-right" id="pvp-opp-sprite" data-arena="pvp" data-side="right"></div>
                     </div>
-                    <p id="pvp-status-battle" style="text-align:center; font-weight:bold; color:#f1c40f;"></p>
+                    <p id="pvp-status-battle" style="text-align:center; font-weight:bold; color:var(--accent);"></p>
                     <div style="text-align:center; margin-bottom:6px;">
                         <div id="pvp-speed-bonus" class="speed-bonus" style="display:none;">⚡x2.0</div>
                         <div class="stats-peek-wrap" onmouseenter="renderStatsTooltip(document.getElementById('stats-tooltip-pvp'), null)">
@@ -908,17 +909,17 @@
             <span class="close-modal" onclick="toggleModal('coop-modal')">×</span>
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="🤝 CO-OP DUNGEON">🤝 CO-OP ZİNDANI</h2>
-                <p style="font-size:0.85rem; color:#bdc3c7;" data-i18n-en="Two players take turns advancing through the dungeon on the same board (a boss every 5 levels) - each other's moves appear live. Enemy HP is shared, while your teammate's HP is hidden (only whether they're down or not is shown). If one goes down, the other reviving them 30% HP by completing their next move.">İki oyuncu aynı tahta üzerinde sırayla oynayarak zindanda ilerler (her 5 levelde bir boss) - hamlelerin karşılıklı canlı görünür. Düşman canı ortak, takım arkadaşının canı ise gizli (sadece bayılıp bayılmadığı görünür). Biri bayılırsa diğeri hayatta kalıp bir sonraki hamlesini tamamlayınca onu %30 canla ayağa kaldırır.</p>
+                <p style="font-size:0.85rem; color:var(--text-dim);" data-i18n-en="Two players take turns advancing through the dungeon on the same board (a boss every 5 levels) - each other's moves appear live. Enemy HP is shared, while your teammate's HP is hidden (only whether they're down or not is shown). If one goes down, the other reviving them 30% HP by completing their next move.">İki oyuncu aynı tahta üzerinde sırayla oynayarak zindanda ilerler (her 5 levelde bir boss) - hamlelerin karşılıklı canlı görünür. Düşman canı ortak, takım arkadaşının canı ise gizli (sadece bayılıp bayılmadığı görünür). Biri bayılırsa diğeri hayatta kalıp bir sonraki hamlesini tamamlayınca onu %30 canla ayağa kaldırır.</p>
 
                 <div id="coop-setup">
-                    <input id="coop-room-input" type="text" placeholder="ODA KODU (örn. TEST1)" data-i18n-placeholder-en="ROOM CODE (e.g. TEST1)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff; text-transform:uppercase;">
+                    <input id="coop-room-input" type="text" placeholder="ODA KODU (örn. TEST1)" data-i18n-placeholder-en="ROOM CODE (e.g. TEST1)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:8px; border-radius:6px; text-transform:uppercase;">
                     <button data-i18n-en="Join Room" class="overlay-btn" style="width:100%; margin:0;" onclick="coopJoinRoom()">Odaya Katıl</button>
-                    <p id="coop-status" style="font-size:0.8rem; color:#f1c40f; margin-top:8px;"></p>
-                    <p style="font-size:0.75rem; color:#7f8c8d;" data-i18n-en="Once both of you type the same code, the match starts automatically.">İki kişi de aynı kodu yazıp katılınca eşleşme otomatik başlar.</p>
+                    <p id="coop-status" style="font-size:0.8rem; color:var(--accent); margin-top:8px;"></p>
+                    <p style="font-size:0.75rem; color:var(--text-faint);" data-i18n-en="Once both of you type the same code, the match starts automatically.">İki kişi de aynı kodu yazıp katılınca eşleşme otomatik başlar.</p>
                 </div>
 
                 <div id="coop-battle" style="display:none;">
-                    <p id="coop-level-label" style="text-align:center; font-size:0.85rem; color:#bdc3c7; margin:0 0 6px;">Lvl 1</p>
+                    <p id="coop-level-label" style="text-align:center; font-size:0.85rem; color:var(--text-dim); margin:0 0 6px;">Lvl 1</p>
                     <div class="hud arena mp-arena coop-arena" id="coop-arena">
                         <canvas class="arena-canvas" id="coop-arena-canvas"></canvas>
                         <div class="fighter-hud fighter-ally">
@@ -940,7 +941,7 @@
                         <div class="arena-slot slot-left" id="coop-my-sprite" data-arena="coop" data-side="left"></div>
                         <div class="arena-slot slot-right" id="coop-enemy-sprite" data-arena="coop" data-side="right"></div>
                     </div>
-                    <p id="coop-status-battle" style="text-align:center; font-weight:bold; color:#f1c40f;"></p>
+                    <p id="coop-status-battle" style="text-align:center; font-weight:bold; color:var(--accent);"></p>
                     <div style="text-align:center; margin-bottom:6px;">
                         <div id="coop-speed-bonus" class="speed-bonus" style="display:none;">⚡x2.0</div>
                         <div class="stats-peek-wrap" onmouseenter="renderStatsTooltip(document.getElementById('stats-tooltip-coop'), coopEnemyStats)">
@@ -965,8 +966,8 @@
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" id="betrayal-summary-title" data-i18n-en="⚔️ DUEL RESULT">⚔️ DÜELLO SONUCU</h2>
                 <p id="betrayal-summary-outcome" style="font-size:1.4rem; font-weight:bold; margin:4px 0;"></p>
-                <p id="betrayal-summary-detail" style="font-size:0.9rem; color:#bdc3c7;"></p>
-                <p id="betrayal-summary-wallet" style="font-size:0.9rem; color:#f1c40f; margin-top:8px;"></p>
+                <p id="betrayal-summary-detail" style="font-size:0.9rem; color:var(--text-dim);"></p>
+                <p id="betrayal-summary-wallet" style="font-size:0.9rem; color:var(--accent); margin-top:8px;"></p>
                 <button data-i18n-en="Return to Main Menu" class="overlay-btn" style="width:100%; margin-top:12px;" onclick="pvpCloseBetrayalSummary()">Ana Menüye Dön</button>
             </div>
         </div>
@@ -977,7 +978,7 @@
         <div class="modal-content" style="max-width: 400px; text-align:center;">
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" data-i18n-en="✨ CHOOSE A POWER">✨ BİR GÜÇ SEÇ</h2>
-                <p style="font-size:0.85rem; color:#bdc3c7;" data-i18n-en="Only applies to this run - resets when the dungeon ends. Your teammate makes their own choice on their own screen.">Sadece bu run için geçerli - zindan bitince sıfırlanır. Takım arkadaşın kendi seçimini kendi ekranında yapıyor.</p>
+                <p style="font-size:0.85rem; color:var(--text-dim);" data-i18n-en="Only applies to this run - resets when the dungeon ends. Your teammate makes their own choice on their own screen.">Sadece bu run için geçerli - zindan bitince sıfırlanır. Takım arkadaşın kendi seçimini kendi ekranında yapıyor.</p>
                 <div id="coop-reward-options" class="reward-container"></div>
             </div>
         </div>
@@ -987,10 +988,10 @@
         <div class="modal-content" style="max-width: 360px; text-align:center;">
             <div class="modal-section" style="border-bottom:none;">
                 <h2 class="modal-title" id="hidden-vote-title" data-i18n-en="🗳️ SECRET VOTE">🗳️ GİZLİ OY</h2>
-                <p id="hidden-vote-desc" style="font-size:0.9rem; color:#bdc3c7;"></p>
+                <p id="hidden-vote-desc" style="font-size:0.9rem; color:var(--text-dim);"></p>
                 <button id="hidden-vote-btn-a" class="overlay-btn" style="width:100%; margin:6px 0;" onclick="coopSubmitVote(this.dataset.choice)"></button>
                 <button id="hidden-vote-btn-b" class="overlay-btn" style="width:100%; margin:6px 0;" onclick="coopSubmitVote(this.dataset.choice)"></button>
-                <p id="hidden-vote-status" style="font-size:0.8rem; color:#f1c40f; margin-top:8px; min-height:1.2em;"></p>
+                <p id="hidden-vote-status" style="font-size:0.8rem; color:var(--accent); margin-top:8px; min-height:1.2em;"></p>
             </div>
         </div>
     </div>
@@ -1014,7 +1015,7 @@
     <div id="town-screen" class="town-screen" style="display:none;"></div>
 
     <div class="top-bar">
-        <div class="version" id="app-version">v1.60 Yeni kahramanlar ve canavarlar</div>
+        <div class="version" id="app-version">v1.61 Yeni pencereler</div>
         <div class="top-bar-buttons">
             <button class="help-btn" id="sound-mute-btn" onclick="toggleSoundMute()" title="Sesi aç/kapat">🔊</button>
             <button class="help-btn" id="low-graphics-btn" onclick="cgToggleLowGraphics()" title="Düşük grafik modu">🎨</button>
@@ -1105,34 +1106,35 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/8.16.0/pixi.min.js"></script>
-    <script src="graphics.js?v=1.60"></script>
-    <script src="arena.js?v=1.60"></script>
-    <script src="pixelfx-data.js?v=1.60"></script>
-    <script src="pfx.js?v=1.60"></script>
-    <script src="moves.js?v=1.60"></script>
-    <script src="avatar.js?v=1.60"></script>
-    <script src="avatar-art.js?v=1.60"></script>
-    <script src="i18n.js?v=1.60"></script>
-    <script src="i18n-dict.js?v=1.60"></script>
-    <script src="sound.js?v=1.60"></script>
-    <script src="economy.js?v=1.60"></script>
-    <script src="catalog.js?v=1.60"></script>
-    <script src="items.js?v=1.60"></script>
-    <script src="hero.js?v=1.60"></script>
-    <script src="characters.js?v=1.60"></script>
-    <script src="inventory.js?v=1.60"></script>
-    <script src="scenery.js?v=1.60"></script>
-    <script src="menu.js?v=1.60"></script>
-    <script src="town.js?v=1.60"></script>
-    <script src="auction.js?v=1.60"></script>
-    <script src="achievements.js?v=1.60"></script>
-    <script src="social.js?v=1.60"></script>
-    <script src="status.js?v=1.60"></script>
-    <script src="spells.js?v=1.60"></script>
-    <script src="sharedboard.js?v=1.60"></script>
-    <script src="game.js?v=1.60"></script>
-    <script src="pvp.js?v=1.60"></script>
-    <script src="coop.js?v=1.60"></script>
+    <script src="graphics.js?v=1.61"></script>
+    <script src="arena.js?v=1.61"></script>
+    <script src="pixelfx-data.js?v=1.61"></script>
+    <script src="pfx.js?v=1.61"></script>
+    <script src="moves.js?v=1.61"></script>
+    <script src="avatar.js?v=1.61"></script>
+    <script src="avatar-art.js?v=1.61"></script>
+    <script src="icons.js?v=1.61"></script>
+    <script src="i18n.js?v=1.61"></script>
+    <script src="i18n-dict.js?v=1.61"></script>
+    <script src="sound.js?v=1.61"></script>
+    <script src="economy.js?v=1.61"></script>
+    <script src="catalog.js?v=1.61"></script>
+    <script src="items.js?v=1.61"></script>
+    <script src="hero.js?v=1.61"></script>
+    <script src="characters.js?v=1.61"></script>
+    <script src="inventory.js?v=1.61"></script>
+    <script src="scenery.js?v=1.61"></script>
+    <script src="menu.js?v=1.61"></script>
+    <script src="town.js?v=1.61"></script>
+    <script src="auction.js?v=1.61"></script>
+    <script src="achievements.js?v=1.61"></script>
+    <script src="social.js?v=1.61"></script>
+    <script src="status.js?v=1.61"></script>
+    <script src="spells.js?v=1.61"></script>
+    <script src="sharedboard.js?v=1.61"></script>
+    <script src="game.js?v=1.61"></script>
+    <script src="pvp.js?v=1.61"></script>
+    <script src="coop.js?v=1.61"></script>
     <script>
         // Registration only - sw.js itself is network-first (see its own
         // header comment for why), so this never risks serving stale code.

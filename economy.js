@@ -808,17 +808,17 @@ async function setDisplayName(name) {
 // title (leaderboard, PvP leaderboard, friends list) - see the titles
 // section further down for how equipped_title actually gets set.
 function titleBadge(equippedTitle) {
-    return equippedTitle ? ` <span style="color:#f1c40f; font-size:0.75rem;">«${equippedTitle}»</span>` : '';
+    return equippedTitle ? ` <span style="color:var(--accent); font-size:0.75rem;">«${equippedTitle}»</span>` : '';
 }
 
 async function renderLeaderboard() {
     let container = document.getElementById('leaderboard-list');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let rows = await fetchLeaderboard(10);
     if (rows.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Henüz kimse altın kazanmadı.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Henüz kimse altın kazanmadı.') + '</p>';
         return;
     }
 
@@ -864,11 +864,11 @@ async function fetchFriendsList() {
 async function renderFriendsList() {
     let container = document.getElementById('friends-list');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let rows = await fetchFriendsList();
     if (rows.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Henüz arkadaşın yok. Yukarıdan bir takma ad yazıp istek gönder.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Henüz arkadaşın yok. Yukarıdan bir takma ad yazıp istek gönder.') + '</p>';
         return;
     }
 
@@ -889,8 +889,8 @@ async function renderFriendsList() {
             tradeBtn.innerText = '🔄';
             tradeBtn.onclick = () => openTradeComposer(row.friend_id, row.display_name);
             let reportBtn = document.createElement('button');
-            reportBtn.className = 'action-btn';
-            reportBtn.style.cssText = 'width:auto; margin:0 0 0 4px; padding:4px 10px; font-size:0.75rem; background:#7f2020; color:#fff;';
+            reportBtn.className = 'action-btn danger';
+            reportBtn.style.cssText = 'width:auto; margin:0 0 0 4px; padding:4px 10px; font-size:0.75rem;';
             reportBtn.innerText = '🚩';
             reportBtn.onclick = () => openReportModal(row.friend_id, row.display_name, 'arkadaş');
             div.querySelector('.history-stats').appendChild(chatBtn);
@@ -904,14 +904,14 @@ async function renderFriendsList() {
             acceptBtn.innerText = '✔ Kabul Et';
             acceptBtn.onclick = () => respondFriendRequest(row.friend_id, true).then(ok => { if (ok) renderFriendsList(); });
             let declineBtn = document.createElement('button');
-            declineBtn.className = 'action-btn';
-            declineBtn.style.cssText = 'width:auto; margin:0 0 0 4px; padding:4px 10px; font-size:0.75rem; background:#555;';
+            declineBtn.className = 'action-btn quiet';
+            declineBtn.style.cssText = 'width:auto; margin:0 0 0 4px; padding:4px 10px; font-size:0.75rem;';
             declineBtn.innerText = '✕';
             declineBtn.onclick = () => respondFriendRequest(row.friend_id, false).then(ok => { if (ok) renderFriendsList(); });
             div.querySelector('.history-stats').appendChild(acceptBtn);
             div.querySelector('.history-stats').appendChild(declineBtn);
         } else {
-            div.innerHTML = `<span class="history-name">${row.display_name}${titleBadge(row.equipped_title)}</span><span class="history-stats" style="color:#7f8c8d;">${t('İstek gönderildi…')}</span>`;
+            div.innerHTML = `<span class="history-name">${row.display_name}${titleBadge(row.equipped_title)}</span><span class="history-stats" style="color:var(--text-faint);">${t('İstek gönderildi…')}</span>`;
         }
         container.appendChild(div);
     });
@@ -1015,16 +1015,16 @@ async function submitReport() {
 async function renderGuildPanel() {
     let container = document.getElementById('guild-panel');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let roster = await fetchMyGuildRoster();
     if (roster.length > 0) {
         const { data: { user } } = await sb.auth.getUser();
         container.innerHTML = `
             <h4 style="margin:0 0 4px;">${roster[0].guild_name}</h4>
-            <p style="font-size:0.8rem; color:#bdc3c7;">${tf('{n} üye', { n: roster.length })}</p>
+            <p style="font-size:0.8rem; color:var(--text-dim);">${tf('{n} üye', { n: roster.length })}</p>
             <div id="guild-roster-rows"></div>
-            <button class="action-btn" style="width:100%; margin-top:10px; background:#c0392b;" onclick="handleLeaveGuild()">${t('Loncadan Ayrıl')}</button>
+            <button class="action-btn danger" style="width:100%; margin-top:10px;" onclick="handleLeaveGuild()">${t('Loncadan Ayrıl')}</button>
         `;
         let rowsContainer = document.getElementById('guild-roster-rows');
         roster.forEach(r => {
@@ -1033,8 +1033,8 @@ async function renderGuildPanel() {
             div.innerHTML = `<span class="history-name">${r.role === 'owner' ? '👑 ' : ''}${r.display_name}</span><span class="history-stats"></span>`;
             if (user && r.player_id !== user.id) {
                 let reportBtn = document.createElement('button');
-                reportBtn.className = 'action-btn';
-                reportBtn.style.cssText = 'width:auto; margin:0; padding:4px 10px; font-size:0.75rem; background:#7f2020; color:#fff;';
+                reportBtn.className = 'action-btn danger';
+                reportBtn.style.cssText = 'width:auto; margin:0; padding:4px 10px; font-size:0.75rem;';
                 reportBtn.innerText = '🚩';
                 reportBtn.onclick = () => openReportModal(r.player_id, r.display_name, 'lonca');
                 div.querySelector('.history-stats').appendChild(reportBtn);
@@ -1050,13 +1050,13 @@ async function renderGuildPanel() {
             <input id="guild-name-input" type="text" placeholder="${t('Yeni lonca adı')}" maxlength="30" style="flex:1; box-sizing:border-box; padding:8px; border-radius:6px; border:1px solid #555; background:rgba(0,0,0,0.3); color:#fff;">
             <button class="action-btn" style="width:auto; margin:0;" onclick="handleCreateGuild()">${t('Kur')}</button>
         </div>
-        <p id="guild-status" style="font-size:0.75rem; color:#f1c40f; min-height:1.1em;"></p>
-        <p style="font-size:0.8rem; color:#bdc3c7; margin-top:10px;">${t('— veya mevcut bir loncaya katıl —')}</p>
+        <p id="guild-status" style="font-size:0.75rem; color:var(--accent); min-height:1.1em;"></p>
+        <p style="font-size:0.8rem; color:var(--text-dim); margin-top:10px;">${t('— veya mevcut bir loncaya katıl —')}</p>
         <div id="guild-browse-list"></div>
     `;
     let browseList = document.getElementById('guild-browse-list');
     if (guilds.length === 0) {
-        browseList.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Henüz hiç lonca kurulmamış.') + '</p>';
+        browseList.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Henüz hiç lonca kurulmamış.') + '</p>';
     } else {
         guilds.forEach(g => {
             let div = document.createElement('div');
@@ -1147,7 +1147,7 @@ async function renderConversation() {
 
     let messages = await fetchConversation(dmActiveFriendId);
     if (messages.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem; text-align:center;">' + t('Henüz mesaj yok - ilk mesajı sen gönder.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem; text-align:center;">' + t('Henüz mesaj yok - ilk mesajı sen gönder.') + '</p>';
         return;
     }
 
@@ -1192,11 +1192,11 @@ async function setEquippedTitle(title) {
 async function renderTitlesPanel() {
     let container = document.getElementById('titles-list');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let titles = await fetchAvailableTitles();
     if (titles.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Unvanlar yüklenemedi.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Unvanlar yüklenemedi.') + '</p>';
         return;
     }
 
@@ -1215,7 +1215,7 @@ async function renderTitlesPanel() {
     titles.forEach(t => {
         let div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `<span class="history-name">${t.unlocked ? t.title : `🔒 ${t.title}`}</span><span class="history-stats" style="color:#7f8c8d; font-size:0.7rem;">${t.description}</span>`;
+        div.innerHTML = `<span class="history-name">${t.unlocked ? t.title : `🔒 ${t.title}`}</span><span class="history-stats" style="color:var(--text-faint); font-size:0.7rem;">${t.description}</span>`;
         if (t.unlocked) {
             let equipBtn = document.createElement('button');
             equipBtn.className = 'action-btn';
@@ -1255,11 +1255,11 @@ async function resolvePvpMatch(loserId) {
 async function renderPvpLeaderboard() {
     let container = document.getElementById('pvp-leaderboard-list');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let rows = await fetchPvpLeaderboard(10);
     if (rows.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Henüz derecelendirilmiş bir PvP maçı oynanmadı.') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Henüz derecelendirilmiş bir PvP maçı oynanmadı.') + '</p>';
         return;
     }
 
@@ -1287,6 +1287,7 @@ function updateWalletUI() {
     // Two separate displays (Loot/Stats modal, Shop modal) show the same
     // numbers under different element ids - update whichever are present.
     ['wallet-gold', 'wallet-gold-shop'].forEach(id => { let el = document.getElementById(id); if (el) el.innerText = currentWallet.gold; });
+    if (typeof markShopPrices === 'function') markShopPrices();
     ['wallet-materials', 'wallet-materials-shop'].forEach(id => { let el = document.getElementById(id); if (el) el.innerText = currentWallet.materials; });
 }
 
@@ -1589,11 +1590,11 @@ async function submitTradeOffer() {
 async function renderTradeOffers() {
     let container = document.getElementById('trade-offers-list');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let offers = await fetchMyTradeOffers();
     if (offers.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">Bekleyen bir takas teklifin yok.</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">Bekleyen bir takas teklifin yok.</p>';
         return;
     }
 
@@ -1613,7 +1614,7 @@ async function renderTradeOffers() {
         div.style.cssText = 'flex-direction:column; align-items:flex-start; gap:4px;';
         div.innerHTML = `
             <span class="history-name">${o.direction === 'incoming' ? '📥' : '📤'} ${o.counterparty_name}</span>
-            <span style="font-size:0.75rem; color:#bdc3c7;">${tf('Verilen: {offer} → İstenen: {request}', { offer: offerText, request: requestText })}</span>
+            <span style="font-size:0.75rem; color:var(--text-dim);">${tf('Verilen: {offer} → İstenen: {request}', { offer: offerText, request: requestText })}</span>
         `;
         let btnRow = document.createElement('div');
         btnRow.style.cssText = 'display:flex; gap:6px; margin-top:4px;';
@@ -1627,16 +1628,16 @@ async function renderTradeOffers() {
                 else alert(t('Takas başarısız: ') + result.message);
             });
             let declineBtn = document.createElement('button');
-            declineBtn.className = 'action-btn';
-            declineBtn.style.cssText = 'width:auto; margin:0; padding:4px 10px; font-size:0.75rem; background:#555;';
+            declineBtn.className = 'action-btn quiet';
+            declineBtn.style.cssText = 'width:auto; margin:0; padding:4px 10px; font-size:0.75rem;';
             declineBtn.innerText = 'Reddet';
             declineBtn.onclick = () => respondTradeOffer(o.id, false).then(() => renderTradeOffers());
             btnRow.appendChild(acceptBtn);
             btnRow.appendChild(declineBtn);
         } else {
             let cancelBtn = document.createElement('button');
-            cancelBtn.className = 'action-btn';
-            cancelBtn.style.cssText = 'width:auto; margin:0; padding:4px 10px; font-size:0.75rem; background:#c0392b;';
+            cancelBtn.className = 'action-btn danger';
+            cancelBtn.style.cssText = 'width:auto; margin:0; padding:4px 10px; font-size:0.75rem;';
             cancelBtn.innerText = t('İptal Et');
             cancelBtn.onclick = () => cancelTradeOffer(o.id).then(ok => { if (ok) renderTradeOffers(); });
             btnRow.appendChild(cancelBtn);
@@ -1717,15 +1718,15 @@ async function learnTalent(talentId) {
 async function renderTalentsPanel() {
     let container = document.getElementById('talents-list');
     if (!container) return;
-    container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
+    container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yükleniyor…') + '</p>';
 
     let status = await fetchTalentStatus();
-    if (!status) { container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem;">' + t('Yüklenemedi.') + '</p>'; return; }
+    if (!status) { container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem;">' + t('Yüklenemedi.') + '</p>'; return; }
 
     let available = status.earned_points - status.spent_points;
     container.innerHTML = '';
     let header = document.createElement('p');
-    header.style.cssText = 'font-size:0.85rem; color:#f1c40f; margin-bottom:8px;';
+    header.style.cssText = 'font-size:0.85rem; color:var(--accent); margin-bottom:8px;';
     header.innerText = tf('Kullanılabilir Puan: {n} (bu karakterin her 5 seviyesinde 1 puan, 50. seviyeden sonra her ustalık puanında 1 puan)', { n: available });
     container.appendChild(header);
 
@@ -1733,7 +1734,7 @@ async function renderTalentsPanel() {
         let learned = (status.learned_ids || []).includes(id);
         let div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `<span class="history-name">${def.emoji} ${def.name}${learned ? ' ✅' : ''}</span><span class="history-stats" style="color:#7f8c8d; font-size:0.7rem;">${def.desc}</span>`;
+        div.innerHTML = `<span class="history-name">${def.emoji} ${def.name}${learned ? ' ✅' : ''}</span><span class="history-stats" style="color:var(--text-faint); font-size:0.7rem;">${def.desc}</span>`;
         if (!learned && available > 0) {
             let learnBtn = document.createElement('button');
             learnBtn.className = 'action-btn';
@@ -1780,8 +1781,8 @@ async function renderPrestigePanel() {
     let canPrestige = gold >= PRESTIGE_GOLD_THRESHOLD;
 
     container.innerHTML = `
-        <p style="font-size:0.8rem; color:#bdc3c7; margin:0 0 6px;">${tf('Prestij Seviyesi: <b style="color:#f1c40f;">{level}</b> (+%{pct} kalıcı altın kazanımı)', { level: currentPrestigeLevel, pct: bonusPct })}</p>
-        <p style="font-size:0.75rem; color:#7f8c8d; margin:0 0 8px;">${tf('{threshold} altına ulaşınca altınını sıfırlayıp kalıcı bir bonus kazanabilirsin.', { threshold: PRESTIGE_GOLD_THRESHOLD })}</p>
+        <p style="font-size:0.8rem; color:var(--text-dim); margin:0 0 6px;">${tf('Prestij Seviyesi: <b style="color:var(--accent);">{level}</b> (+%{pct} kalıcı altın kazanımı)', { level: currentPrestigeLevel, pct: bonusPct })}</p>
+        <p style="font-size:0.75rem; color:var(--text-faint); margin:0 0 8px;">${tf('{threshold} altına ulaşınca altınını sıfırlayıp kalıcı bir bonus kazanabilirsin.', { threshold: PRESTIGE_GOLD_THRESHOLD })}</p>
         <button class="action-btn" style="width:100%; margin:0;" ${canPrestige ? '' : 'disabled'} onclick="handlePrestige()">🌟 Prestij Yap (${gold}/${PRESTIGE_GOLD_THRESHOLD} 🪙)</button>
     `;
 }

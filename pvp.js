@@ -271,7 +271,7 @@ function pvpRenderSpectateStatus() {
     if (!container) return;
     let ids = Object.keys(pvpSpectateStatus);
     if (ids.length === 0) {
-        container.innerHTML = '<p style="color:#7f8c8d; font-size:0.8rem; text-align:center;">' + t('Maç bekleniyor…') + '</p>';
+        container.innerHTML = '<p style="color:var(--text-faint); font-size:0.8rem; text-align:center;">' + t('Maç bekleniyor…') + '</p>';
         return;
     }
     container.innerHTML = ids.map((id, i) => {

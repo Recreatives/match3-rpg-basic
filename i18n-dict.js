@@ -322,7 +322,7 @@ const EN_DICT = {
     'Etkinliğe katıldın! +{gold} altın kazandın.': 'Joined the event! +{gold} gold earned.',
     'Yüklenemedi.': 'Failed to load.',
     'Öğren (1 puan)': 'Learn (1 point)',
-    'Prestij Seviyesi: <b style="color:#f1c40f;">{level}</b> (+%{pct} kalıcı altın kazanımı)': 'Prestige Level: <b style="color:#f1c40f;">{level}</b> (+{pct}% permanent gold gain)',
+    'Prestij Seviyesi: <b style="color:var(--accent);">{level}</b> (+%{pct} kalıcı altın kazanımı)': 'Prestige Level: <b style="color:var(--accent);">{level}</b> (+{pct}% permanent gold gain)',
     '{threshold} altına ulaşınca altınını sıfırlayıp kalıcı bir bonus kazanabilirsin.': 'Once you reach {threshold} gold, you can reset it for a permanent bonus.',
     "Prestij yaparsan altının 0'a sıfırlanacak ama kalıcı olarak +%5 daha fazla altın kazanacaksın. Devam etmek istiyor musun?": "If you prestige, your gold will reset to 0, but you'll permanently earn +5% more gold. Do you want to continue?",
     'Prestij {level}. seviyeye ulaştın! Artık +%{pct} kalıcı altın kazanıyorsun.': "You've reached Prestige Level {level}! You now permanently earn +{pct}% gold.",
@@ -438,6 +438,7 @@ const EN_DICT = {
     '✨ Sonsuzluk Gözü: +15% ult': '✨ Eye of Infinity: +15% ult',
     // shop / inventory UI
     'rastgele {n} stat': '{n} random stat(s)',
+    '+{n} stat': '+{n} stat',
     'Kuşanılanlar': 'Equipped',
     '💎 Toplam Güç: {n}': '💎 Total Power: {n}',
     'Boş': 'Empty',

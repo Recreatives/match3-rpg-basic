@@ -654,7 +654,8 @@ function itemSlotOf(item) {
 }
 
 function formatRolledStats(stats) {
-    return Object.entries(stats || {}).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ');
+    const name = k => (typeof INV_STATS !== 'undefined' && INV_STATS[k] ? t(INV_STATS[k][1]) : k);
+    return Object.entries(stats || {}).map(([k, v]) => `${name(k)} ${v > 0 ? '+' : ''}${v}`).join(' · ');
 }
 
 // 3 tabs as of the prestige panel - each {tab name: [button id, panel id]}.
@@ -672,13 +673,15 @@ function switchShopTab(tab) {
         let panel = document.getElementById(panelId);
         let active = name === tab;
         if (panel) panel.style.display = active ? 'block' : 'none';
-        if (btn) { btn.style.background = active ? '' : '#555'; btn.style.color = active ? '' : '#ccc'; }
+        if (btn) btn.classList.toggle('on', active);
     });
     if (tab === 'prestige' && typeof renderPrestigePanel === 'function') renderPrestigePanel();
 }
 
 // --- SHOP UI (buy a fresh random roll, grey/white/blue only) -------------------
 
+// One card per slot: the painted piece this character would find there,
+// and a button per rarity with its price.
 function renderShop() {
     let container = document.getElementById('shop-items');
     if (!container) return;
@@ -689,36 +692,49 @@ function renderShop() {
     const cls = (typeof selectedClass !== 'undefined' && selectedClass) ? selectedClass.name.toLowerCase() : ((typeof activeCharacter !== 'undefined' && activeCharacter) ? activeCharacter.class_key : null);
     const lvl = (typeof activeCharacter !== 'undefined' && activeCharacter) ? activeCharacter.level : 1;
     const priceMult = 1 + (lvl - 1) * 0.05;
-    ITEM_SLOTS.filter(slot => !cls || ITEM_BASES[slot].some(b => !b.legacy && b.classes.indexOf(cls) !== -1 && lvl >= b.minLevel && lvl <= b.maxLevel)).forEach(slot => {
-        let section = document.createElement('div');
-        section.className = 'modal-section';
-        let header = document.createElement('h4');
-        header.innerText = t(SLOT_LABELS[slot]);
-        section.appendChild(header);
-
+    const basesFor = slot => ITEM_BASES[slot].filter(b => !b.legacy && b.classes.indexOf(cls) !== -1 && lvl >= b.minLevel && lvl <= b.maxLevel);
+    const grid = document.createElement('div');
+    grid.className = 'shop-grid';
+    ITEM_SLOTS.filter(slot => !cls || basesFor(slot).length).forEach(slot => {
+        const card = document.createElement('div');
+        card.className = 'shop-card';
+        const base = (cls && basesFor(slot)[0]) || ITEM_BASES[slot].find(b => !b.legacy) || ITEM_BASES[slot][0];
+        const art = document.createElement('div');
+        art.className = 'shop-art';
+        art.innerHTML = typeof invIconHtml === 'function' ? invIconHtml({ base_id: base.id, slot, rarity: 'white', rolled_stats: {} }, true) : SLOT_EMOJI[slot];
+        const body = document.createElement('div');
+        body.className = 'shop-body';
+        const name = document.createElement('h4');
+        name.textContent = t(SLOT_LABELS[slot]);
+        const buys = document.createElement('div');
+        buys.className = 'shop-buys';
         ['grey', 'white', 'blue'].forEach(rarityKey => {
-            let rarity = RARITY_DEFS[rarityKey];
-            let row = document.createElement('div');
-            row.className = 'manual-tile';
-            row.style.justifyContent = 'space-between';
-
-            let desc = document.createElement('div');
-            desc.className = 'manual-desc';
-            desc.style.color = rarity.color;
-            desc.innerHTML = `<b>${rarity.mark} ${rarity.name}</b> ${t(rarity.label)} - ${tf('rastgele {n} stat', { n: rarity.affixCount })}`;
-            row.appendChild(desc);
-
-            let btn = document.createElement('button');
-            btn.className = 'action-btn';
-            btn.style.width = 'auto'; btn.style.margin = '0'; btn.style.flexShrink = '0';
-            btn.innerText = `🪙${Math.round(20 * rarity.costMult * priceMult)}`;
+            const rarity = RARITY_DEFS[rarityKey];
+            const price = Math.round(20 * rarity.costMult * priceMult);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'shop-buy';
+            btn.id = `shop-buy-${slot}-${rarityKey}`;
+            btn.dataset.price = price;
+            btn.style.setProperty('--rc', rarity.color);
+            btn.title = `${t(rarity.label)} - ${tf('rastgele {n} stat', { n: rarity.affixCount })}`;
+            btn.innerHTML = `<span>${rarity.mark} ${t(rarity.label)}</span><small>${tf('+{n} stat', { n: rarity.affixCount })}</small><b>🪙${price}</b>`;
             btn.onclick = () => purchaseItem(slot, rarityKey);
-            row.appendChild(btn);
-
-            section.appendChild(row);
+            buys.appendChild(btn);
         });
-        container.appendChild(section);
+        body.append(name, buys);
+        card.append(art, body);
+        grid.appendChild(card);
     });
+    container.appendChild(grid);
+    markShopPrices();
+}
+
+// Prices the purse can't cover are dimmed (the server still decides).
+function markShopPrices() {
+    const container = document.getElementById('shop-items');
+    const gold = typeof currentWallet !== 'undefined' && currentWallet ? currentWallet.gold : 0;
+    if (container) container.querySelectorAll('.shop-buy').forEach(b => b.classList.toggle('poor', +b.dataset.price > gold));
 }
 
 // --- INVENTORY UI (equip slots + full item list) --------------------------------
@@ -779,10 +795,10 @@ function renderEquippedSlotsInto(containerId) {
             let rarity = RARITY_DEFS[equipped.rarity];
             let info = itemDisplayInfo(equipped);
             let passiveLine = info.passiveDesc ? `<br><span style="color:#f97316; font-style:italic;">✨ ${info.passiveDesc}</span>` : '';
-            row.innerHTML = `<span class="manual-icon">${info.emoji}</span>
+            row.innerHTML = `<span class="worn-art" style="--rc:${rarity.color}">${typeof invIconHtml === 'function' ? invIconHtml(equipped, true) : info.emoji}</span>
                 <div class="manual-desc" style="color:${rarity.color};"><b>${t(SLOT_LABELS[slot])}: ${info.name} (${rarity.mark} ${t(rarity.label)})</b>${formatRolledStats(equipped.rolled_stats)} · 💎${itemPower(equipped)}${passiveLine}</div>`;
         } else {
-            row.innerHTML = `<span class="manual-icon">➖</span><div class="manual-desc" style="color:#7f8c8d;"><b>${t(SLOT_LABELS[slot])}: ${t('Boş')}</b></div>`;
+            row.innerHTML = `<span class="manual-icon">➖</span><div class="manual-desc" style="color:var(--text-faint);"><b>${t(SLOT_LABELS[slot])}: ${t('Boş')}</b></div>`;
         }
         container.appendChild(row);
     });

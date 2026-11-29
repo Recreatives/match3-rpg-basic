@@ -212,8 +212,8 @@ function renderInventory() {
         c.dataset.itemId = it.id;
         c.innerHTML = invIconHtml(it)
             + `<span class="inv-lvl">${it.item_level || 1}</span>`
-            + (it.locked ? '<span class="inv-lock">🔒</span>' : '')
-            + (better ? '<span class="inv-better">▲</span>' : '');
+            + (it.locked ? '<span class="inv-lock">🔒</span>' : usable ? '' : '<span class="inv-lock">🚫</span>')
+            + (better ? '<span class="inv-better">⬆️</span>' : '');
         c.onclick = () => invSelect(it.id);
         grid.appendChild(c);
     });
