@@ -1248,7 +1248,7 @@ async function renderTitlesPanel() {
     titles.forEach(t => {
         let div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `<span class="history-name">${t.unlocked ? t.title : `🔒 ${t.title}`}</span><span class="history-stats" style="color:var(--text-faint); font-size:0.7rem;">${t.description}</span>`;
+        div.innerHTML = `<span class="history-name">${t.unlocked ? t.title : `🔒 ${t.title}`}</span><span class="history-stats" style="color:var(--text-faint); font-size:0.75rem;">${t.description}</span>`;
         if (t.unlocked) {
             let equipBtn = document.createElement('button');
             equipBtn.className = 'action-btn';
@@ -1767,7 +1767,7 @@ async function renderTalentsPanel() {
         let learned = (status.learned_ids || []).includes(id);
         let div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `<span class="history-name">${def.emoji} ${def.name}${learned ? ' ✅' : ''}</span><span class="history-stats" style="color:var(--text-faint); font-size:0.7rem;">${def.desc}</span>`;
+        div.innerHTML = `<span class="history-name">${def.emoji} ${def.name}${learned ? ' ✅' : ''}</span><span class="history-stats" style="color:var(--text-faint); font-size:0.75rem;">${def.desc}</span>`;
         if (!learned && available > 0) {
             let learnBtn = document.createElement('button');
             learnBtn.className = 'action-btn';

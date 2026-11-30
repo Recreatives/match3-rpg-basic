@@ -262,7 +262,7 @@ class CombatArena {
     banner(text, color, ms) {
         if (!cgEffectsEnabled() || !text) return;
         const [w, h] = this.size;
-        const style = { fontFamily: 'Cinzel, Georgia, serif', fontSize: Math.max(14, Math.min(30, w / 14)), fontWeight: '900', fill: 0xffffff,
+        const style = { fontFamily: ['Source Serif 4', 'Cinzel', 'Georgia', 'serif'], fontSize: Math.max(14, Math.min(30, w / 14)), fontWeight: '900', fill: 0xffffff,
                         stroke: { color: 0x000000, width: 4 }, letterSpacing: 2, dropShadow: { color, blur: 8, distance: 0, alpha: 1 } };
         let label;
         try { label = new PIXI.Text({ text, style }); } catch (e) { return; }

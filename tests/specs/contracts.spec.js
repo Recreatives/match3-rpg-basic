@@ -269,6 +269,20 @@ describe('DOM rules from CLAUDE.md', { world: { pixi: false } }, function () {
         expect(bad).toEqual([]);
     });
 
+    it('text stays readable: no size under 12 px, and fonts whose digits stand on the line', async function () {
+        var css = (await readSource('style.css')) + (await readSource('theme.css')), html = await readSource('index.html');
+        var small = (css.match(/font-size:\s*[\d.]+(rem|px)/g) || []).filter(function (s) {
+            var n = parseFloat(s.split(':')[1]);
+            return (/rem/.test(s) ? n * 16 : n) < 12 && n > 0;
+        });
+        expect(small).toEqual([]);
+        // Alegreya Sans hangs 3 4 5 7 9 below the line, Cinzel 3 5 9: titles
+        // take their digits from Source Serif 4 (only its digits are loaded)
+        expect(/--font-body:\s*'Source Sans 3'/.test(css), 'body font').toBe(true);
+        expect(/--font-display:\s*'Source Serif 4',\s*'Cinzel'/.test(css), 'title font').toBe(true);
+        expect(/family=Source\+Sans\+3/.test(html) && /family=Source\+Serif\+4[^"]*text=0123456789/.test(html), 'both loaded').toBe(true);
+    });
+
     it('index.html has no duplicate element ids', function () {
         var ids = (html.match(/\sid="[^"]+"/g) || []).map(function (s) { return s.slice(5, -1); });
         expect(ids.filter(function (id, i) { return ids.indexOf(id) !== i; })).toEqual([]);

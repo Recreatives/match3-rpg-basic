@@ -45,7 +45,7 @@ const TOWN_LIGHTS = {
 // the hero, a tap area and a sign for every building. px = units per
 // screen pixel (signs keep a readable size at any scale).
 function townSceneSvg(heroSrc, L, px) {
-    const name = 14.5 * px, sub = 11.5 * px, pad = 8 * px;
+    const name = 14 * px, sub = 12 * px, pad = 8 * px;
     const lights = Object.keys(TOWN_LIGHTS).map(id => {
         const [dx, dy, r] = TOWN_LIGHTS[id], [x, y, s] = L.b[id];
         return `<circle class="town-glow" cx="${x + dx * s}" cy="${y + dy * s}" r="${r * s}" fill="url(#tl-${id})"/>`;
@@ -60,7 +60,7 @@ function townSceneSvg(heroSrc, L, px) {
     const hero = heroSrc ? `<ellipse cx="${hx}" cy="${hy - hh * 0.02}" rx="${hh * 0.3}" ry="${hh * 0.05}" fill="#04050c" opacity=".6"/><image id="town-hero" href="${heroSrc}" x="${hx - hh * 0.48}" y="${hy - hh}" width="${hh * 0.96}" height="${hh}"/>` : '';
     const buildings = TOWN_BUILDINGS.map(b => {
         const [x, y, s] = L.b[b.id], [w0, h0] = SCN_TOWN_SIZE[b.id], w = w0 * s, h = h0 * s;
-        const label = t(b.label), subLabel = t(b.sub), wide = Math.max(label.length * name * 0.5, subLabel.length * sub * 0.48) + pad * 2, tall = name + sub + pad * 1.5;
+        const label = t(b.label), subLabel = t(b.sub), wide = Math.max(label.length * name * 0.52, subLabel.length * sub * 0.48) + pad * 2, tall = name + sub + pad * 1.5;
         const cx = Math.max(wide / 2 + 2 * px, Math.min(L.w - wide / 2 - 2 * px, x)), top = Math.min(y - pad, L.h - tall - 3 * px);
         return `<g class="town-bldg${b.main ? ' main' : ''}" id="town-b-${b.id}" data-b="${b.id}" role="button" tabindex="0" aria-label="${label} - ${subLabel}">`
             + `<ellipse class="town-hover" cx="${x}" cy="${y - h * 0.4}" rx="${w * 0.72}" ry="${h * 0.7}" fill="url(#tl-hover)"/>`

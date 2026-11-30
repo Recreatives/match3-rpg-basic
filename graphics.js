@@ -1129,7 +1129,7 @@ class CombatStage {
             g.circle(p.x, p.y, 12 * (1 - t)).fill({ color, alpha: 0.35 * (1 - t) });
         });
         if (label) {
-            const txt = new PIXI.Text({ text: label, style: { fontFamily: 'Georgia, serif', fontSize: 13, fontWeight: 'bold', fill: color, stroke: { color: 0x000000, width: 3 } } });
+            const txt = new PIXI.Text({ text: label, style: { fontFamily: ['Source Sans 3', 'Segoe UI', 'sans-serif'], fontSize: 15, fontWeight: '800', fill: color, stroke: { color: 0x000000, width: 3 } } });
             txt.anchor.set(0.5);
             this._vfx(txt, 1300, t => { txt.x = p.x; txt.y = p.y - 16 - 26 * CG_EASE.out(t); txt.alpha = t < 0.7 ? 1 : 1 - CG_EASE.seg(t, 0.7, 1); });
         }
