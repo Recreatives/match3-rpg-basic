@@ -13,6 +13,9 @@ async function motionWorld(ctx, cls) {
     await awaitInWorld(w, me.ready);
     await awaitInWorld(w, me.setAvatar(w.g('heroSpecFor')(cls || 'warrior', null, [])));
     await awaitInWorld(w, foe.setMonster('normal', 1));
+    // these read poses, not pixels: drawing every frame in software is
+    // what takes the CI runner a minute
+    me.arena.render = function () {};
     var clock = w.win.performance.now() + 50, ticker = w.g('cgShared.ticker');
     ticker.stop();
     w.win.performance.now = function () { return clock; };
@@ -106,7 +109,7 @@ describe('Motion: in a fight (motion.js)', { isolate: 'each' }, function () {
         m.me._applyRig(rigs.heavy, 0.52);
         m.run(16);
         expect(Math.abs(m.me.rigInner.position.y - offset(m.me)), 'and it is applied').toBeLessThan(0.5);
-    }, { timeout: 20000 });
+    }, { timeout: 30000 });
 
     it('a move that interrupts another glides from where the arm is; a blow snaps', async function (ctx) {
         var m = await motionWorld(ctx), J = m.me.joints, find = function (id) { return m.w.g('CG_MOVES').warrior.sword.find(function (x) { return x.id === id; }); };
@@ -125,7 +128,7 @@ describe('Motion: in a fight (motion.js)', { isolate: 'each' }, function () {
         await awaitInWorld(m.w, m.foe.ready);
         m.run(48);
         expect(Math.abs(m.foe.portraitSprite.x - m.foe.baseX), 'pushed at once').toBeGreaterThan(5);
-    }, { timeout: 20000 });
+    }, { timeout: 30000 });
 
     it('the weapon swings on after a blow and settles; nothing is left over at rest', async function (ctx) {
         var m = await motionWorld(ctx), J = m.me.joints, peak = 0;
@@ -137,7 +140,7 @@ describe('Motion: in a fight (motion.js)', { isolate: 'each' }, function () {
         expect(Math.abs(m.me.motion.springs.wristR.x), 'settled').toBeLessThan(0.02);
         expect(m.me.portraitSprite.x).toBe(m.me.baseX);
         expect(m.me.activeTweens).toBe(0);
-    }, { timeout: 20000 });
+    }, { timeout: 30000 });
 
     it('low graphics takes the extras off and leaves the plain pose', async function (ctx) {
         var m = await motionWorld(ctx);
@@ -149,7 +152,7 @@ describe('Motion: in a fight (motion.js)', { isolate: 'each' }, function () {
         expect(m.me.rigInner.position.x).toBe(m.me.rigInnerX);
         expect(Math.abs(m.me.joints.wristR.rotation)).toBeLessThan(0.2);
         expect(!!m.me.motion.on).toBe(false);
-    }, { timeout: 20000 });
+    }, { timeout: 30000 });
 
     it('low health changes how a fighter stands, and it recovers', async function (ctx) {
         var m = await motionWorld(ctx), head = function () { var s = 0; m.run(1600, function () { s += m.me.joints.head.rotation; }); return s / 100; };
@@ -160,7 +163,7 @@ describe('Motion: in a fight (motion.js)', { isolate: 'each' }, function () {
         m.w.g("cgSetLowHpWarning(document.getElementById('player-hp-bar-container'), false)");
         m.run(4000);
         expect(Math.abs(head() - fresh), 'up again').toBeLessThan(0.06);
-    }, { timeout: 20000 });
+    }, { timeout: 30000 });
 
     it('a fallen fighter stays in the picture and fades; the next one stands up straight', async function (ctx) {
         var m = await motionWorld(ctx), a = m.foe.arena, out = 0;
@@ -177,5 +180,5 @@ describe('Motion: in a fight (motion.js)', { isolate: 'each' }, function () {
         expect(m.foe.portraitSprite.alpha).toBe(1);
         expect(m.foe.portraitSprite.rotation).toBe(0);
         expect(m.foe.portraitSprite.x).toBe(m.foe.baseX);
-    }, { timeout: 20000 });
+    }, { timeout: 30000 });
 });

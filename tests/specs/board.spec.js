@@ -116,7 +116,7 @@ describe('Solo board resolution (live board, fake clock)', { isolate: 'each' }, 
             expect(tiles[i].classList.contains('matched'), 'tile ' + i + ' matched').toBe(false);
             expect(tiles[i].dataset.type, 'tile ' + i + ' type').not.toBe('');
         });
-    });
+    }, { timeout: 60000 }); // the first full world of the run: 8-16 s on the CI runner
 
     // Was flaky in the old harness (timers from the previous test leaked in);
     // deterministic now that every test gets a fresh world + fake clock.
