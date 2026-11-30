@@ -21,7 +21,7 @@
 //          them for the guest's badges
 //
 // Shown as small badges on each fighter's HUD (turns left) and, when
-// pixel effects are on, a pixelfx status effect on the fighter at every
+// effects are on, a status effect (vfx-recipes.js) on the fighter at every
 // application and tick (pfx.js).
 
 const STATUS_DEFS = {

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efekt sayfası</title>
+<!-- Dev tool: every effect of vfx-recipes.js, frozen at several moments
+     side by side on a painted arena, with a hero and a foe for scale.
+     Serve the repo root, open /tools/vfx-preview.html
+       only=fire,ice   names that start with one of these
+       at=0.1,0.3,0.5,0.7,0.9   the moments (share of its length; "hit" +
+                       a number = ms after its contact, e.g. at=hit0,hit60)
+       k=1.4           px per unit (a fighter is 48)   res=2 pixel ratio
+       w=250 h=200     size of one picture   body=1 origin at mid-body
+     window.DONE is set at the end. Moves as the game plays them:
+     tools/pfx-preview.html. -->
+<style>
+  body { margin: 0; background: #0c0e16; color: #d8d2c4; font: 12px system-ui; }
+  .row { display: flex; align-items: center; gap: 2px; margin-bottom: 2px; }
+  .row b { flex: 0 0 120px; font-weight: 500; overflow-wrap: anywhere; padding: 0 4px; }
+  canvas { display: block; }
+</style></head><body><div id="out"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/8.16.0/pixi.min.js"></script>
+<script>const t = s => s; for (const f of ['scenery', 'graphics', 'arena', 'pfx', 'vfx', 'vfx-recipes', 'moves', 'avatar', 'avatar-art', 'catalog', 'items', 'hero']) document.write('<script src="' + f + '.js?t=' + Date.now() + '"><\/script>');</script>
+<script>
+(async () => {
+  const P = new URLSearchParams(location.search), num = (k, d) => +(P.get(k) || d);
+  const W = num('w', 250), H = num('h', 200), K = num('k', 1.4), res = num('res', 1), body = !!P.get('body');
+  const only = (P.get('only') || '').split(',').filter(Boolean), at = (P.get('at') || '0.06,0.2,0.4,0.6,0.85').split(',');
+  const names = Object.keys(VFX_RECIPES).filter(n => !only.length || only.some(o => n.startsWith(o)));
+  const r = await PIXI.autoDetectRenderer({ preference: 'webgl', width: W, height: H, backgroundAlpha: 0, resolution: res, autoDensity: false });
+  const load = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+  const pic = spec => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avPaint(spec).portrait));
+  const hero = await pic(heroSpecFor(P.get('cls') || 'mage', null, [])), foe = await pic(avMonsterSpec('normal', 1));
+  const bg = document.createElement('canvas'); bg.width = W * res; bg.height = H * res;
+  if (typeof sceneryPaint === 'function') try { sceneryPaint(bg, P.get('bg') || 'crypt', W, H, res); } catch (e) { /* plain */ }
+  let failed = 0;
+  for (const n of names) {
+    const T = VFX_TIMES[n], row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<b>' + n + '<br>' + T.ms + (T.hit ? ' ⚡' + T.hit : '') + (T.loop ? ' ↻' : '') + '</b>';
+    document.getElementById('out').appendChild(row);
+    const onFoe = !(T.tx) && !/missiles|beam|chain-l|life-steal|soul-drain|thorns|ice-spikes|vine-whip/.test(n);
+    const v = vfxBuild(n, { ms: T.ms, hit: T.hit, loop: T.loop, tx: T.tx, reach: 92, body });
+    if (!v) { failed++; VFX.broken = false; row.append('HATA'); continue; }
+    const floor = H - 24, hx = W * 0.5 - 46 * K, fx = W * 0.5 + 46 * K;
+    const x = /projectile|fireball|lance|potion/.test(n) ? W * 0.6 : T.tx ? fx - T.tx * K : onFoe ? fx - 30 * K : hx;
+    const y = /fire-fireball|projectiles-arrow|ice-ice-lance/.test(n) ? H * 0.5 : body ? floor - 24 * K : floor;
+    for (const c of [v.front, v.back]) { c.position.set(x, y); c.scale.set(K); }
+    for (const a of at) {
+      const age = a.startsWith('hit') ? (T.hit || 0) + +a.slice(3) : +a * T.ms;
+      v.frame(age);
+      const cv = document.createElement('canvas'); cv.width = W * res; cv.height = H * res; cv.style.cssText = `width:${W}px;height:${H}px`;
+      const g = cv.getContext('2d');
+      if (bg.width) g.drawImage(bg, 0, 0); else { g.fillStyle = '#1c2030'; g.fillRect(0, 0, cv.width, cv.height); }
+      g.fillStyle = 'rgba(8,9,16,.35)'; g.fillRect(0, 0, cv.width, cv.height);
+      r.render({ container: v.back, clear: true }); g.drawImage(r.canvas, 0, 0);
+      const ph = 62 * K * res, put = (img, cx, flip) => { const pw = ph * img.width / img.height; g.save(); g.translate(cx * res, floor * res - ph * 0.94); if (flip) g.scale(-1, 1); g.drawImage(img, -pw / 2, 0, pw, ph); g.restore(); };
+      const alone = onFoe && !T.tx;
+      if (!alone) put(hero, hx); put(foe, alone ? x : fx, true);
+      r.render({ container: v.front, clear: true }); g.drawImage(r.canvas, 0, 0);
+      row.appendChild(cv);
+    }
+    v.destroy();
+    await new Promise(ok => setTimeout(ok));
+  }
+  window.DONE = { shown: names.length, failed };
+})().catch(e => { document.body.prepend('HATA: ' + (e && e.stack || e)); window.DONE = { error: String(e) }; });
+</script></body></html>

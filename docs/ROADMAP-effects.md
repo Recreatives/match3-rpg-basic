@@ -1,5 +1,7 @@
 # pixelfx efektleri: analiz ve yol haritası
 
+**v1.66 (2026-11-30): oyun artık bu resimleri kullanmıyor.** Efektler canlı çiziliyor (`vfx.js`, `vfx-recipes.js`); isimler ve vuruş anları aynı kaldı. Aşağıdakiler yedek ve geçmiş kaydı.
+
 Durum: Faz 0-8 `feature/pixelfx-faz1` dalında yapıldı (v1.49), kullanıcı testi ve `main`'e birleştirme bekliyor. Yol haritasında açık iş kalmadı (2026-11-01). Kaynak: https://patch-gg.github.io/pixelfx/ (kod: https://github.com/patch-gg/pixelfx). Kapsam: savaş efektleri, mevcut sınıflara yeni beceriler, nadir silah efektleri, yeni sınıflar, dünya ve arayüz efektleri, karakter animasyonu.
 
 ## 1. pixelfx nedir?

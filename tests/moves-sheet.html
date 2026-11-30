@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamle sayfası</title>
+<!-- Dev tool: moves as the game really plays them, in the real painted arena,
+     photographed at exact moments on a clock of our own (works in a hidden
+     tab too). Serve the repo root, open /tests/moves-sheet.html
+       cls=MAGE        the hero's class
+       only=m.,ms.     moves whose id starts with one of these
+       mon=boss        a monster's moves instead (normal swift armored drain boss)
+       at=300,520,760,1050   ms after the move starts (the blow lands at 480)
+       vw=1400 vh=900  the game's window   cols=1   zoom=1
+       ids=1           only list the move ids
+     window.DONE is set at the end. -->
+<style>
+  body { margin: 0; background: #0c0e16; color: #fff; font: 12px system-ui; }
+  #out { display: grid; gap: 3px; } #out canvas { width: 100%; display: block; }
+  #world-host { position: fixed; left: 0; top: 0; z-index: -1; opacity: 0.01; }
+</style>
+</head>
+<body><div id="out"></div>
+<script>['harness.js', 'helpers.js'].forEach(f => document.write('<script src="' + f + '?' + Date.now() + '"><\/script>'));</script>
+<script>
+(async function () {
+    const P = new URLSearchParams(location.search), cls = P.get('cls') || 'MAGE', mon = P.get('mon');
+    const at = (P.get('at') || '300,520,760,1050').split(',').map(Number), only = (P.get('only') || '').split(',').filter(Boolean);
+    const out = document.getElementById('out');
+    out.style.gridTemplateColumns = 'repeat(' + (P.get('cols') || 1) + ',1fr)';
+    const world = window.world = await createWorld({ scenery: true, viewport: { width: +(P.get('vw') || 1400), height: +(P.get('vh') || 900) } });
+    const w = world.win, g = e => world.g(e);
+    w.PFX_NO_PRELOAD = false;
+    g("cgQualitySource = 'manual'; cgLowGraphics = false; cgApplyLowGraphicsState()");
+    g('selectedClass = CLASSES[' + JSON.stringify(cls) + ']; rebuildTileStats(); resetGame(); ' + (mon === 'boss' ? 'level = 5; ' : '') + 'refreshMyAvatar && refreshMyAvatar(true); startLevel()');
+    // our own clock: frames 16 ms apart, however slow the page is
+    let clock = w.performance.now();
+    const yieldNow = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });
+    await world.tick(2500);
+    await g('cgInitShared()');
+    const me = g("cgGetStage('player-sprite')"), foe = g("cgGetStage('enemy-sprite')");
+    await me.ready; await foe.ready;
+    for (let i = 0; i < 400 && !(me.portraitSprite && foe.portraitSprite); i++) { await yieldNow(); await world.tick(50); }
+    if (mon) await foe.setMonster(mon, 5);
+    w.performance.now = () => clock;
+    const ticker = g('cgShared.ticker');
+    ticker.stop();
+    const run = async ms => { for (let t = 0; t < ms; t += 16) { clock += 16; ticker.update(clock); if (t % 160 === 0) await yieldNow(); } };
+    await run(2500);
+    const key = cls.toLowerCase(), lists = mon ? g('CG_MONSTER_MOVES')['monster_' + mon] : g('CG_MOVES')[key];
+    let all = [].concat(...Object.values(lists));
+    if (!mon) all = all.concat(g('CG_ULTS')[key] || [], (g('CG_SPELL_MOVES') || {})[key] || []);
+    all = all.filter((m, i) => all.findIndex(o => o.id === m.id) === i && (!only.length || only.some(o => m.id.startsWith(o))));
+    if (P.get('ids')) { out.textContent = all.map(m => m.id).join(' '); window.DONE = true; return; }
+    const actor = mon ? foe : me, other = mon ? me : foe, src = me.arena.canvasEl;
+    for (const m of all) {
+        const cv = document.createElement('canvas'), c = cv.getContext('2d'), W = src.width, H = src.height;
+        const bg = src.parentElement.querySelector('canvas.scenery, .scenery canvas');
+        cv.width = W * at.length; cv.height = H;
+        actor._perform(m);
+        let t = 0, hit = false;
+        for (let i = 0; i < at.length; i++) {
+            if (!hit && at[i] > 480) { await run(480 - t); t = 480; hit = true; if (m.kind !== 'self') other.playHit('skull', 0); }
+            await run(at[i] - t); t = at[i];
+            me.arena.render();
+            c.fillStyle = '#23273a'; c.fillRect(i * W, 0, W - 4, H);
+            if (bg) c.drawImage(bg, i * W, 0, W, H);
+            c.drawImage(src, i * W, 0);
+        }
+        c.fillStyle = '#fff'; c.font = Math.round(H / 11) + 'px system-ui'; c.fillText(m.id, 8, H / 9);
+        out.appendChild(cv);
+        await run(3200);
+    }
+    window.DONE = { moves: all.length, live: g('VFX.live'), pfxLive: me.arena.pfxLive, broken: g('VFX.broken') };
+})().catch(e => { document.getElementById('out').textContent = 'HATA: ' + (e && e.stack || e); window.DONE = { error: String(e) }; });
+</script>
+</body>
+</html>

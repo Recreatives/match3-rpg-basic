@@ -223,7 +223,7 @@ describe('Spell schools (spells.js, prototype)', { isolate: 'each' }, function (
     });
 
     it('every school spell and ult plays a move of its own, with its effects baked', function (ctx) {
-        var w = ctx.world, S = w.g('SPELL_SCHOOLS.MAGE'), D = w.g('PFX_DATA'), T = w.g('CG_PFX_MOVES'), seen = {};
+        var w = ctx.world, S = w.g('SPELL_SCHOOLS.MAGE'), D = w.g('VFX_RECIPES'), T = w.g('CG_PFX_MOVES'), seen = {};
         Object.keys(S).forEach(function (k) {
             S[k].spells.concat([S[k].ult]).forEach(function (sp) {
                 var m = w.g('spellMoveById(' + JSON.stringify(sp.move) + ')');

@@ -51,7 +51,7 @@
     window.__memStorage = mem;
 
     // pfx.js: no automatic sheet downloads in a test world - effects stay on
-    // their vector fallbacks unless a test loads a sheet itself (pfxLoad).
+    // their vector fallbacks unless a test switches an effect on (pfxLoad).
     // Every world fetching and decoding the class/monster sheets made the CI
     // runner slow enough for auto-quality to switch effects off mid-test.
     window.PFX_NO_PRELOAD = !cfg.pfxPreload;

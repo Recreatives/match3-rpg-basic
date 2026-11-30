@@ -253,6 +253,7 @@ const CG_VFX = {
         st._vfx(g, ms, t => { const p = CG_EASE.seg(t, 0, 0.2); g.scale.set(0.6 + 0.45 * CG_EASE.out(p) - 0.05 * CG_EASE.seg(t, 0.2, 0.35)); g.alpha = t < 0.75 ? 1 : 1 - CG_EASE.seg(t, 0.75, 1); });
     },
     pillar(st, color, { ms = 1000 } = {}) {
+        if (typeof pfxCast === 'function' && pfxCast(st, 'cast-pillar', color, ms, 1)) return;
         const [w, h] = st.size;
         const g = new PIXI.Graphics();
         for (let i = 0; i < 4; i++) g.rect(-w * (0.34 - i * 0.07), -h, w * (0.68 - i * 0.14), h * 1.02).fill({ color: i === 3 ? 0xffffff : color, alpha: 0.18 + i * 0.12 });
@@ -260,6 +261,7 @@ const CG_VFX = {
         st._vfx(g, ms, t => { g.scale.x = 0.3 + 0.7 * CG_EASE.out(CG_EASE.seg(t, 0, 0.25)); g.alpha = t < 0.7 ? CG_EASE.seg(t, 0, 0.15) : 1 - CG_EASE.seg(t, 0.7, 1); }, true);
     },
     rune(st, color, { ms = 1000, size = 0.5, y = 0.96 } = {}) {
+        if (typeof pfxCast === 'function' && pfxCast(st, 'cast-circle', color, ms, size * 1.7)) return;
         const [w, h] = st.size;
         const c = new PIXI.Container();
         const g = new PIXI.Graphics();
@@ -273,6 +275,7 @@ const CG_VFX = {
         st._vfx(c, ms, t => { g.rotation = t * 3; c.scale.x = CG_EASE.out(CG_EASE.seg(t, 0, 0.2)); c.alpha = t < 0.75 ? 1 : 1 - CG_EASE.seg(t, 0.75, 1); }, true);
     },
     aura(st, color, { ms = 900, pulses = 2 } = {}) {
+        if (typeof pfxCast === 'function' && pfxCast(st, 'cast-aura', color, ms, 1)) return;
         const [w, h] = st.size;
         const g = new PIXI.Graphics();
         for (let i = 3; i >= 1; i--) g.ellipse(0, 0, w * 0.2 * i, h * 0.18 * i).fill({ color, alpha: 0.12 });
@@ -1047,9 +1050,7 @@ class CombatStage {
     async setAvatar(spec) {
         await this.ready;
         if (typeof avPaint !== 'function') return;
-        // its effect sheets (pfx.js) - a monster borrows a class body but has its own moves
-        if (spec && spec.cls && !String(spec.charKey || '').startsWith('monster_') && typeof pfxPreloadClass === 'function') pfxPreloadClass(spec.cls);
-        if (spec && typeof pfxPreloadGear === 'function') pfxPreloadGear(spec);
+        if (typeof vfxWarm === 'function') vfxWarm(); // compiles the effects' shaders while nothing happens (vfx.js)
         // the weapon's rarity: every blow sparks in its color (pfx.js pfxRaritySpark)
         this.weaponRarity = (spec && spec.gear && spec.gear.weapon && spec.gear.weapon.rarity) || null;
         const painted = avPaint(spec);
@@ -1222,7 +1223,6 @@ class CombatStage {
     async setMonster(type, level) {
         if (typeof avMonsterSpec !== 'function') return this.setPortrait(MONSTER_SPRITES[type] || MONSTER_SPRITES.normal);
         await this.setAvatar(avMonsterSpec(type, level));
-        if (typeof pfxPreloadMonster === 'function') pfxPreloadMonster(this.charKey); // its effect sheets (pfx.js)
         if (this.arena && this.side === 'right') this.playEntrance();
     }
 
@@ -1472,7 +1472,6 @@ class CombatStage {
     // plays twice in a row.
     async playClassMotion(classKey, tileType, power, combo) {
         await this.ready;
-        if (typeof pfxPreloadClass === 'function') pfxPreloadClass(classKey);
         const act = tileType === 'teamheal' ? 'heart' : tileType;
         let list = typeof cgMovesFor === 'function' ? cgMovesFor(classKey, act) : null;
         // what's in the hand changes how it swings (moves.js CG_WEAPON_MOVES)
@@ -1512,7 +1511,7 @@ class CombatStage {
         if (foe) foe.incomingTier = Math.max(foe.incomingTier || 0, tier);
         this.lastAction = move;
         const ctx = { stage: this, foe, arena, reach, impactMs, ms, f, tier };
-        // the move's pixelfx effects (pfx.js, moves.js CG_PFX_MOVES) when they
+        // the move's own effects (pfx.js, moves.js CG_PFX_MOVES) when they
         // are loaded, its vector effects otherwise
         const pfxDone = typeof pfxRunMove === 'function' && pfxRunMove(move, this, ctx);
         if (!pfxDone && move.fx && cgEffectsEnabled()) move.fx(this, ctx);
@@ -1525,7 +1524,7 @@ class CombatStage {
             });
         }
         this._after(impactMs, () => {
-            // (pixelfx moves bring their own impact - no vector burst on top)
+            // (those moves bring their own impact - no vector burst on top)
             if (!pfxDone && move.onImpact && cgEffectsEnabled()) move.onImpact(this, ctx);
             if (!foe) return;
             if (kind !== 'self' && this.weaponRarity && cgEffectsEnabled() && typeof pfxRaritySpark === 'function') pfxRaritySpark(this, foe);

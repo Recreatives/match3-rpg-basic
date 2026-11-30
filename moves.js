@@ -172,7 +172,7 @@ const CG_MOVES = {
             cgMelee('b.heavy', 'heavy', 'dash', CGC.red, cgAll(s => CG_VFX.aura(s, CGC.red, { pulses: 3 }), cgSlashAt(CGC.red, { width: 8 }))),
             cgMelee('b.uppercut', 'uppercut', 'dash', CGC.orange, cgSlashAt(CGC.orange, { a0: 1.2, a1: -1.6, spin: -1.2, width: 8 })),
             cgMelee('b.quake', 'slam', 'leap', CGC.orange, cgRingAt(CGC.orange, { r1: 1.1, width: 6 }), { tier: 2, onImpact: cgGroundHit(CGC.orange, 12) }),
-            cgRanged('b.axethrow', 'throw', 'dagger', CGC.red, s => CG_VFX.aura(s, CGC.red, { pulses: 2 }), { tier: 2 }),
+            cgRanged('b.axethrow', 'throw', 'pfxaxe', CGC.red, s => CG_VFX.aura(s, CGC.red, { pulses: 2 }), { tier: 2 }),
             cgMelee('b.bloodspin', 'spin', 'charge', CGC.red, cgAll(s => CG_VFX.aura(s, CGC.red, { pulses: 4 }), cgSlashAt(CGC.red, { a0: -Math.PI, a1: Math.PI, r: 0.45, cx: 0.5, spin: 3 })), { tier: 3, pose: CG_POSE.spin(2) }),
         ],
         shield: [
@@ -193,14 +193,14 @@ const CG_MOVES = {
             cgMelee('r.stab', 'stab', 'blink', CGC.purple, cgAll(s => CG_VFX.afterimages(s, CGC.shadow), cgSlashAt(CGC.purple, { width: 3, a0: -1.8, a1: 0.2 }))),
             cgMelee('r.xslash', 'xslash', 'blink', CGC.purple, cgAll(cgSlashAt(CGC.purple, { a0: -2.3, a1: -0.3 }), cgSlashAt(CGC.white, { a0: 0.3, a1: 2.3, spin: -0.9 }))),
             cgMelee('r.vanish', 'stab', 'blink', CGC.purple, cgAll(s => CG_VFX.afterimages(s, CGC.shadow), cgSlashAt(CGC.purple, { width: 3 }))),
-            cgRanged('r.daggers', 'throw', 'dagger', CGC.purple, cgExtraShots(1, 8)),
+            cgRanged('r.daggers', 'throw', 'pfxdagger', CGC.purple, cgExtraShots(1, 8)),
             cgMelee('r.backstab', 'thrust', 'blink', CGC.white, cgAll(s => CG_VFX.afterimages(s, CGC.shadow, { n: 4 }), cgSlashAt(CGC.white, { a0: -0.4, a1: 0.4, r: 0.5 })), { tier: 2 }),
             cgMelee('r.flurry', 'xslash', 'blink', CGC.purple, cgAll(s => CG_VFX.afterimages(s, CGC.shadow, { n: 4 }), ...[0, 1, 2].map(i => cgSlashAt(i % 2 ? CGC.white : CGC.purple, { a0: i % 2 ? 0.3 : -2.3, a1: i % 2 ? 2.3 : -0.3, spin: i % 2 ? -1 : 1 }))), { tier: 3 }),
         ],
         skull: [
             cgMelee('r.gut', 'backhand', 'dash', CGC.purple, cgSlashAt(CGC.purple, { a0: 0.4, a1: 2.6, spin: -0.9 })),
-            cgRanged('r.poison', 'throw', 'dagger', CGC.green, s => CG_VFX.particles(s, CGC.green, { n: 5 })),
-            cgRanged('r.toxin', 'throw', 'dagger', CGC.green, null, { tier: 2 }),
+            cgRanged('r.poison', 'throw', 'pfxvenom', CGC.green, s => CG_VFX.particles(s, CGC.green, { n: 5 })),
+            cgRanged('r.toxin', 'throw', 'pfxvenom', CGC.green, null, { tier: 2 }),
             cgMelee('r.shadowstep', 'stab', 'blink', CGC.shadow, cgAll(s => CG_VFX.afterimages(s, CGC.shadow, { n: 4 }), cgSlashAt(CGC.purple, { r: 0.5, width: 5 })), { tier: 2 }),
             cgMelee('r.execution', 'uppercut', 'blink', CGC.purple, cgAll(s => CG_VFX.afterimages(s, CGC.shadow, { n: 4 }), cgSlashAt(CGC.white, { a0: 1.2, a1: -1.6, spin: -1.3, r: 0.6, width: 7 }), cgRingAt(CGC.purple, { r1: 1 })), { tier: 3 }),
         ],
@@ -230,8 +230,8 @@ const CG_MOVES = {
             cgRanged('a.redshot', 'bow', 'pfxarrow', CGC.red, s => CG_VFX.rune(s, CGC.leaf, { ms: 900 }), { pose: CG_POSE.draw() }),
             cgRanged('a.snare', 'bow', 'pfxarrow', CGC.leaf, null, { pose: CG_POSE.draw() }),
             cgRanged('a.thorns', 'bow', 'pfxarrow', CGC.leaf, null, { tier: 2, pose: CG_POSE.draw() }),
-            cgRanged('a.venom', 'bow', 'orb', CGC.green, null, { pose: CG_POSE.draw() }),
-            cgRanged('a.pierce', 'bow', 'beam', CGC.leaf, s => CG_VFX.rune(s, CGC.gold, { ms: 1000 }), { tier: 2, pose: CG_POSE.draw() }),
+            cgRanged('a.venom', 'bow', 'pfxarrow', CGC.green, null, { pose: CG_POSE.draw() }),
+            cgRanged('a.pierce', 'bow', 'pfxpierce', CGC.leaf, s => CG_VFX.rune(s, CGC.gold, { ms: 1000 }), { tier: 2, pose: CG_POSE.draw() }),
             cgRanged('a.storm', 'bow', 'rain', CGC.red, s => CG_VFX.rune(s, CGC.red, { ms: 1000 }), { tier: 3, launchMs: 160, pose: CG_POSE.draw() }),
         ],
         shield: [
@@ -249,7 +249,7 @@ const CG_MOVES = {
     },
     mage: {
         sword: [
-            cgRanged('m.missile', 'cast', 'orb', CGC.cyan, s => CG_VFX.rune(s, CGC.blue, { ms: 900 }), { pose: CG_POSE.float(5) }),
+            cgRanged('m.missile', 'cast', 'pfxmissile', CGC.cyan, s => CG_VFX.rune(s, CGC.blue, { ms: 900 }), { pose: CG_POSE.float(5) }),
             cgRanged('m.shard', 'push', 'pfxshard', CGC.cyan, null, { pose: CG_POSE.float(4) }),
             cgRanged('m.spikes', 'push', 'pfxshard', CGC.cyan, null, { tier: 2, pose: CG_POSE.float(6) }),
             cgRanged('m.spark', 'cast', 'bolt', CGC.cyan, s => CG_VFX.orbit(s, CGC.cyan, { n: 3 }), { pose: CG_POSE.float(6) }),
@@ -280,7 +280,7 @@ const CG_MOVES = {
     necromancer: {
         sword: [
             cgRanged('n.shadowbolt', 'cast', 'pfxshadow', CGC.purple, s => CG_VFX.orbit(s, CGC.purple, { n: 3 }), { pose: CG_POSE.float(4) }),
-            cgRanged('n.bone', 'throw', 'dagger', CGC.bone, null),
+            cgRanged('n.bone', 'throw', 'pfxbone', CGC.bone, null),
             cgRanged('n.tendrils', 'summon', 'graspers', CGC.shadow, null, { tier: 2, pose: CG_POSE.float(8) }),
             cgRanged('n.siphon', 'push', 'drain', CGC.purple, s => CG_VFX.aura(s, CGC.shadow, { pulses: 2 }), { tier: 2, pose: CG_POSE.float(5) }),
             cgRanged('n.grasp', 'summon', 'graspers', CGC.purple, s => CG_VFX.rune(s, CGC.purple, { ms: 1000, size: 0.6 }), { tier: 3, launchMs: 170, pose: CG_POSE.kneel(4) }),
@@ -395,14 +395,14 @@ const CG_MOVES = {
             cgMelee('p.swing', 'overhead', 'dash', CGC.holy, cgSlashAt(CGC.holy, { width: 7 })),
             cgMelee('p.radiant', 'overhead', 'dash', CGC.gold, cgSlashAt(CGC.gold, { width: 6 })),
             cgMelee('p.bash', 'bash', 'charge', CGC.gold, s => CG_VFX.dome(s, CGC.gold, { ms: 700 })),
-            cgRanged('p.wave', 'slam', 'wave', CGC.gold, s => CG_VFX.pillar(s, CGC.holy, { ms: 700 }), { tier: 2, launchMs: 200 }),
+            cgRanged('p.wave', 'slam', 'pfxwave', CGC.gold, s => CG_VFX.pillar(s, CGC.holy, { ms: 700 }), { tier: 2, launchMs: 200 }),
             cgMelee('p.judgement', 'heavy', 'leap', CGC.gold, cgAll(cgSlashAt(CGC.holy, { r: 0.6, width: 10 }), cgRingAt(CGC.gold, { r1: 1.2, width: 6 })), { tier: 3, onImpact: cgGroundHit(CGC.gold, 12) }),
         ],
         skull: [
             cgMelee('p.crush', 'slam', 'dash', CGC.gold, cgAll(s => CG_VFX.pillar(s, CGC.gold, { ms: 900 }), cgRingAt(CGC.holy, { r1: 0.8 }))),
             cgRanged('p.smite', 'cast', 'smite', CGC.holy, null, { pose: CG_POSE.float(4) }),
             cgRanged('p.sunburst', 'cast', 'smite', CGC.holy, null, { tier: 2, pose: CG_POSE.float(8) }),
-            cgRanged('p.holywave', 'slam', 'wave', CGC.holy, cgRingAt(CGC.gold, { r1: 1 }), { tier: 2, launchMs: 200 }),
+            cgRanged('p.holywave', 'slam', 'pfxwave', CGC.holy, cgRingAt(CGC.gold, { r1: 1 }), { tier: 2, launchMs: 200 }),
             cgRanged('p.wrath', 'summon', 'smite', CGC.gold, cgAll(s => CG_VFX.pillar(s, CGC.gold, { ms: 1000 }), s => CG_VFX.flash(s, CGC.holy, { ms: 500 })), { tier: 3, launchMs: 160, pose: CG_POSE.float(8) }),
         ],
         shield: [
@@ -428,7 +428,7 @@ const CG_ULTS = {
     // PIERCING SHOT: one heavy arrow straight through (it rained arrows)
     archer: cgRanged('a.ult', 'bow', 'pfxarrow', CGC.gold, cgAll(s => CG_VFX.rune(s, CGC.gold, { ms: 1300, size: 0.7 }), s => CG_VFX.beam(s, CGC.leaf, { ms: 900 })), { tier: 3, ms: 1300, launchMs: 140, pose: CG_POSE.draw() }),
     // ARCANE BLAST: arcane power gathered and released at the foe (it dropped a meteor)
-    mage: cgRanged('m.ult', 'cast', 'orb', CGC.purple, cgAll(s => CG_VFX.rune(s, CGC.purple, { ms: 1300, size: 0.75 }), s => CG_VFX.orbit(s, CGC.purple, { n: 6, ms: 1300, inward: true })), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(12) }),
+    mage: cgRanged('m.ult', 'cast', 'pfxmissile', CGC.purple, cgAll(s => CG_VFX.rune(s, CGC.purple, { ms: 1300, size: 0.75 }), s => CG_VFX.orbit(s, CGC.purple, { n: 6, ms: 1300, inward: true })), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(12) }),
     necromancer: cgRanged('n.ult', 'summon', 'graspers', CGC.purple, cgAll(s => CG_VFX.aura(s, CGC.shadow, { ms: 1300, pulses: 5 }), s => CG_VFX.rune(s, CGC.purple, { ms: 1300, size: 0.7 })), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(10), onImpact: (s, c) => { if (c.foe && c.arena) c.arena.shoot('drain', c.arena.handPoint(s), c.arena.bodyPoint(c.foe, 0.5), 300, CGC.green); } }),
     druid: cgRanged('d.ult', 'summon', 'wave', CGC.leaf, cgAll(s => CG_VFX.rune(s, CGC.leaf, { ms: 1300, size: 0.7 }), s => CG_VFX.pillar(s, CGC.green, { ms: 1300 })), { tier: 3, ms: 1300, launchMs: 150, pose: CG_POSE.float(12) }),
     stormcaller: cgRanged('st.ult', 'summon', 'bolt', CGC.white, cgAll(s => CG_VFX.rune(s, CGC.cyan, { ms: 1300, size: 0.7 }), s => CG_VFX.flash(s, CGC.cyan, { ms: 500 })), { tier: 3, ms: 1300, launchMs: 150, pose: CG_POSE.float(12) }),
@@ -442,7 +442,7 @@ const CG_ULTS = {
 const CG_SPELL_MOVES = {
     mage: [
         cgRanged('ms.meteorshower', 'summon', 'meteor', CGC.orange, cgAll(s => CG_VFX.rune(s, CGC.orange, { ms: 1300, size: 0.75 }), cgExtraShots(2, 16)), { tier: 3, ms: 1300, launchMs: 120, pose: CG_POSE.float(12) }),
-        cgRanged('ms.spark', 'cast', 'bolt', CGC.orange, s => CG_VFX.particles(s, CGC.orange, { n: 8, y: 0.5, rise: 0.15, spread: 0.4, ms: 500 }), { pose: CG_POSE.float(5) }),
+        cgRanged('ms.spark', 'cast', 'pfxfireball', CGC.orange, s => CG_VFX.particles(s, CGC.orange, { n: 8, y: 0.5, rise: 0.15, spread: 0.4, ms: 500 }), { pose: CG_POSE.float(5) }),
         cgSelf('ms.flamewall', 'guard', CG_POSE.float(5), s => CG_VFX.pillar(s, CGC.orange, { ms: 1000 })),
         cgRanged('ms.firerain', 'summon', 'meteor', CGC.orange, cgAll(s => CG_VFX.rune(s, CGC.orange, { ms: 1100, size: 0.65 }), cgExtraShots(2, 14)), { tier: 2, ms: 1200, launchMs: 140, pose: CG_POSE.float(10) }),
         cgRanged('ms.freeze', 'cast', 'shard', CGC.cyan, s => CG_VFX.rune(s, CGC.cyan, { ms: 900, size: 0.6 }), { pose: CG_POSE.float(6) }),
@@ -477,7 +477,7 @@ const CG_MONSTER_MOVES = {
         attack: [
             cgMelee('ms.stab', 'stab', 'blink', CGC.orange, cgAll(s => CG_VFX.afterimages(s, CGC.red), cgSlashAt(CGC.orange, { width: 3 }))),
             cgMelee('ms.slice', 'xslash', 'slide', CGC.orange, cgAll(cgSlashAt(CGC.orange, { a0: -2.3, a1: -0.3 }), cgSlashAt(CGC.red, { a0: 0.3, a1: 2.3, spin: -0.9 }))),
-            cgRanged('ms.knife', 'throw', 'dagger', CGC.orange, null),
+            cgRanged('ms.knife', 'throw', 'pfxdagger', CGC.orange, null),
             cgMelee('ms.flurry', 'xslash', 'blink', CGC.red, cgAll(s => CG_VFX.afterimages(s, CGC.red, { n: 4 }), cgSlashAt(CGC.red, { r: 0.5 }), cgSlashAt(CGC.orange, { a0: 0.3, a1: 2.3, spin: -1 })), { tier: 2 }),
         ],
         buff: [cgSelf('ms.spin', 'spin', CG_POSE.spin(1), s => CG_VFX.particles(s, CGC.orange, { n: 8 })), cgSelf('ms.hop', 'dodge', CG_POSE.dodge(14), s => CG_VFX.afterimages(s, CGC.red))],
@@ -553,10 +553,10 @@ function cgMonsterMoves(charKey, kind, enraged) {
 
 // --- PIXELFX EFFECTS PER MOVE --------------------------------------------------------
 // Effects roadmap Faz 2 (docs/ROADMAP-effects.md). A move listed here plays
-// these baked pixelfx effects (pfx.js) instead of its vector fx/onImpact -
+// these live-drawn effects (pfx.js, vfx.js) instead of its vector fx/onImpact -
 // but only once every sheet it names is loaded; until then (and in
 // low-graphics mode) the vector effects above still play. Specs:
-//   fx     sheet name (pixelfx-data.js)
+//   fx     effect name (vfx-recipes.js)
 //   on     'foe' (feet, default) | 'foeBody' | 'self' | 'selfBody' | 'mid'
 //   at     'impact' (default: its contact frame meets the game's impact)
 //          | 'start' | ms after the move starts
@@ -578,6 +578,14 @@ const CG_PFX_MOVES = (() => {
     const heal = self('holy-heal'), shieldUp = self('holy-divine-shield', 1, { ms: 1100 }), charge = self('lightning-charge-up', 0.8);
     const rage = self('status-rage', 1, { ms: 1000 }), skulls = self('shadow-necro-skulls', 0.9, { ms: 1100 });
     return {
+        // what the weapon in the hand adds (CG_WEAPON_MOVES)
+        'wx.cleave': [cleave], 'wx.chop': [cleave, spark], 'wm.smash': [foe('melee-hammer-smash')], 'wm.crush': [foe('melee-hammer-smash'), slam],
+        'ws.lunge': [thrust], 'ws.vault': [thrust, crit], 'wd.flurry': [foe('melee-dagger-flurry')],
+        'wy.reap': [foe('melee-spin-slash'), spark], 'wy.harvest': [foe('melee-spin-slash'), hit('shadow-curse', 0.6)],
+        // the arrow storms are their own projectiles
+        'a.volley': [foe('projectiles-arrow-rain', 0.8), NOSHOT], 'a.storm': [foe('projectiles-arrow-rain-red', 0.8), NOSHOT],
+        'a.crouch': [self('nature-leaf-storm', 0.8, { ms: 900 })], 'a.roll': [self('status-haste', 1, { ms: 800 })], 'a.wind': [self('nature-tornado', 0.7, { ms: 1000 })],
+        'r.twirl': [self('status-haste', 1, { ms: 900 })], 'n.bonewall': [self('shadow-grasping-hands', 0.7)], 'n.veil': [self('explosions-smoke-bomb', 0.6)],
         // warrior
         'w.overhead': [slash, spark], 'w.backhand': [slash], 'w.thrust': [thrust],
         'w.bashcut': [slash, blunt], 'w.leapstrike': [cleave, slam],
@@ -607,8 +615,8 @@ const CG_PFX_MOVES = (() => {
         'a.herb': [heal], 'a.drink': [heal], 'a.focus': [charge],
         'a.ult': [self('lightning-charge-up', 0.8, { at: 'start' }), crit, hit('impacts-crit-hit-teal', 0.9), hit('impacts-ricochet', 0.9)],
         // mage (fireballs: pfxfireball, ice lances: pfxshard)
-        'm.missile': [foe('arcane-mana-burst', 0.6)], 'm.spark': [hit('lightning-zap-hit', 0.8)],
-        'm.meteor': [foe('fire-meteor', 0.6), NOSHOT], 'm.beam': [foe('arcane-mana-burst', 0.6)],
+        'm.spark': [at('lightning-chain-lightning', { on: 'selfBody', scale: 0.7 }), hit('lightning-zap-hit', 0.8), NOSHOT],
+        'm.meteor': [foe('fire-meteor', 0.6), NOSHOT], 'm.beam': [at('arcane-arcane-beam', { on: 'selfBody', scale: 0.6, ms: 750, at: 360 }), hit('impacts-hit-spark-blue', 1.1), NOSHOT],
         'm.chain': [foe('lightning-lightning-strike', 0.55), NOSHOT], 'm.frost': [foe('ice-frost-nova', 0.6)],
         'm.barrier': [shieldUp], 'm.ward': [shieldUp], 'm.mend': [heal], 'm.pray': [heal],
         'm.channel': [charge], 'm.gather': [self('arcane-magic-circle-cast', 0.55, { at: 'start' })],
@@ -650,10 +658,10 @@ const CG_PFX_MOVES = (() => {
         'd.leaves': [self('nature-leaf-storm', 1, { ms: 1000 })], 'd.commune': [charge],
         'd.ult': [foe('nature-tornado', 0.8, { ms: 1200 }), foe('nature-earth-spike', 0.5), self('nature-healing-bloom', 0.8), NOSHOT],
         // the stormcaller
-        'st.zap': [hit('lightning-zap-hit', 0.8)], 'st.arc': [self('lightning-chain-lightning', 0.8), NOSHOT],
+        'st.zap': [at('lightning-chain-lightning', { on: 'selfBody', scale: 0.7 }), hit('lightning-zap-hit', 0.8), NOSHOT], 'st.arc': [self('lightning-chain-lightning', 0.8), NOSHOT],
         'st.strike': [foe('lightning-lightning-strike', 0.55), NOSHOT],
         'st.tempest': [foe('lightning-storm-cloud', 0.7, { ms: 1100 }), foe('lightning-lightning-strike', 0.6), NOSHOT],
-        'st.shock': [hit('lightning-zap-hit', 0.9)], 'st.clap': [self('lightning-thunderclap', 0.7), NOSHOT],
+        'st.shock': [at('lightning-chain-lightning', { on: 'selfBody', scale: 0.85 }), hit('lightning-zap-hit', 0.9), NOSHOT], 'st.clap': [self('lightning-thunderclap', 0.7), NOSHOT],
         'st.chain': [self('lightning-chain-lightning', 0.9), hit('lightning-zap-hit', 0.8), NOSHOT],
         'st.storm': [foe('lightning-storm-cloud', 0.7, { ms: 1100 }), foe('lightning-lightning-strike', 0.6), NOSHOT],
         'st.static': [charge], 'st.ward': [shieldUp], 'st.rain': [heal], 'st.renew': [heal],
@@ -685,7 +693,7 @@ const CG_PFX_MOVES = (() => {
         'ma.slam': [foe('impacts-ground-slam', 0.55)], 'ma.bash': [blunt, foe('impacts-shield-block')],
         'ma.quake': [foe('impacts-ground-slam', 0.7), foe('nature-earth-spike', 0.45)],
         'ma.shell': [shieldUp], 'ma.guard': [self('impacts-shield-block')],
-        'ms.stab': [thrust], 'ms.slice': [foe('melee-double-slash')], 'ms.knife': [spark],
+        'ms.stab': [thrust], 'ms.slice': [foe('melee-double-slash')],
         'ms.flurry': [foe('melee-dagger-flurry'), crit], 'ms.spin': [self('status-haste', 1, { ms: 900 })], 'ms.hop': [self('arcane-blink-out', 0.9)],
         'md.drain': [self('shadow-life-steal', 0.9), NOSHOT], 'md.hex': [foe('shadow-curse', 0.9), NOSHOT],
         'md.void': [foe('shadow-shadow-tendrils', 0.6), NOSHOT], 'md.feed': [skulls], 'md.gather': [self('shadow-hex-sigil', 0.8)],

@@ -26,7 +26,7 @@
   <div id="info"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/8.16.0/pixi.min.js"></script>
-<script>/* always the files on disk, never a cached copy (dev page) */ for (const f of ["graphics","arena","pixelfx-data","pfx","moves","avatar","catalog","items","hero"]) document.write('<script src="' + f + '.js?t=' + Date.now() + '"><\/script>');</script>
+<script>/* always the files on disk, never a cached copy (dev page) */ for (const f of ["graphics","arena","vfx","vfx-recipes","pfx","moves","avatar","catalog","items","hero"]) document.write('<script src="' + f + '.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 // ?cls=paladin picks the class; every move of it (and its ult) gets a button
 const cls = new URLSearchParams(location.search).get('cls') || 'mage';
@@ -46,7 +46,6 @@ all.forEach(m => {
 });
 window.__preview = { hero, foe, all, play };
 setInterval(() => {
-  const names = Object.keys(PFX.textures);
-  document.getElementById('info').textContent = 'yüklü sayfa: ' + names.length + ' / ' + Object.keys(PFX_DATA).length + (PFX.broken ? '  SHADER HATASI' : '') + '   (* = pixelfx)';
+  document.getElementById('info').textContent = 'parçacık: ' + VFX.live + (VFX.broken ? '  SHADER HATASI' : '') + '   (* = yeni efekt)';
 }, 500);
 </script></body></html>

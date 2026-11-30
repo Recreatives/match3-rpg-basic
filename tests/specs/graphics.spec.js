@@ -644,7 +644,7 @@ describe('Arena moves (moves.js: variety, tiers, distance, timing)', { isolate: 
     });
 });
 
-describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, function () {
+describe('Live-drawn effects (vfx.js, vfx-recipes.js, pfx.js)', { isolate: 'each' }, function () {
     afterEach(function (ctx) { offScreen(ctx.world); });
 
     function meshes(w, container) {
@@ -664,28 +664,54 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         return me;
     }
 
-    it('every baked effect has sane data and all of its sheets load at the size the data says', async function (ctx) {
-        var w = ctx.world, D = w.g('PFX_DATA'), names = Object.keys(D);
-        expect(names.length, 'effects baked').toBeGreaterThanOrEqual(3);
-        for (var i = 0; i < names.length; i++) {
-            var n = names[i], d = D[n];
-            expect(d.frames > 0 && d.fps > 0 && d.cols >= 1 && d.cell[0] > 0 && d.cell[1] > 0, n + ' geometry').toBe(true);
-            expect(!!(d.layers.fc || d.layers.fl), n + ' has a front layer').toBe(true);
-            expect(await awaitInWorld(w, w.g('pfxLoad')(n)), n + ' loads').toBe(true);
-            var set = w.g('PFX.textures')[n];
-            Object.keys(d.layers).forEach(function (k) {
-                expect(set[k].source.width, n + '-' + k + ' width').toBe(Math.min(d.frames, d.cols) * d.cell[0]);
-                expect(set[k].source.height, n + '-' + k + ' height').toBe(Math.ceil(d.frames / d.cols) * d.cell[1]);
-            });
-        }
-    }, { timeout: 90000 }); // ~100 sheets
+    it('the graphics driver accepts every shader', async function (ctx) {
+        var w = ctx.world;
+        await awaitInWorld(w, w.g('cgInitShared()'));
+        Object.keys(w.g('VFX_SHADERS')).forEach(function (k) { w.g('vfxCheck')(k); }); // throws with the driver's log
+        expect(Object.keys(w.g('VFX_SHADERS')).length).toBeGreaterThanOrEqual(15);
+    });
 
-    it('CG_PFX_MOVES only names real moves and baked sheets; every pfx shot has a vector fallback', function (ctx) {
-        var w = ctx.world, T = w.g('CG_PFX_MOVES'), D = w.g('PFX_DATA'), M = w.g('CG_MOVES'), U = w.g('CG_ULTS'), SHOTS = w.g('CG_SHOTS'), SHEETS = w.g('PFX_SHOT_SHEETS');
+    it('every effect has a recipe and times, draws at any moment, and destroys cleanly', async function (ctx) {
+        var w = ctx.world, R = w.g('VFX_RECIPES'), T = w.g('VFX_TIMES'), names = Object.keys(R);
+        await awaitInWorld(w, w.g('cgInitShared()'));
+        expect(names.length).toBeGreaterThanOrEqual(100);
+        expect(names.slice().sort().join()).toBe(Object.keys(T).sort().join());
+        var build = w.g('vfxBuild');
+        names.forEach(function (n) {
+            var d = T[n];
+            expect(d.ms > 0 && (d.hit || 0) < d.ms, n + ' times').toBe(true);
+            [{}, { body: true, scale: 0.5, reach: 60 }].forEach(function (o) {
+                var v = build(n, Object.assign({ ms: d.ms, hit: d.hit, loop: d.loop, tx: d.tx }, o));
+                expect(!!v, n + ' builds').toBe(true);
+                var seen = 0;
+                [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1].forEach(function (t) {
+                    v.frame(t * d.ms);
+                    v.layers.forEach(function (l) {
+                        if (!l.node.visible) return;
+                        seen++;
+                        if (!isFinite(l.node.x + l.node.y + l.node.scale.x + l.node.rotation + l.node.alpha)) throw new Error(n + ' draws at a broken place at ' + t);
+                    });
+                });
+                expect(seen, n + ' shows something').toBeGreaterThan(0);
+                // an effect placed back from its target (tx) must really draw at it
+                if (d.tx) expect(/v\.tx|v\.reach|B\.cut/.test(String(R[n])) || v.layers.some(function (l) { v.frame(l.at + l.ms / 2); return l.node.x >= d.tx * 0.4; }), n + ' aims at its target').toBe(true);
+                expect(v.count, n + ' particles').toBeLessThanOrEqual(130);
+                v.destroy();
+            });
+        });
+        expect(w.g('VFX.live'), 'every particle given back').toBe(0);
+        expect(w.g('VFX.effects'), 'every effect given back').toBe(0);
+        expect(w.g('VFX.broken')).toBe(false);
+    }, { timeout: 60000 });
+
+    it('CG_PFX_MOVES only names real moves and effects; every pfx shot has a vector fallback', function (ctx) {
+        var w = ctx.world, T = w.g('CG_PFX_MOVES'), D = w.g('VFX_RECIPES'), M = w.g('CG_MOVES'), U = w.g('CG_ULTS'), SHOTS = w.g('CG_SHOTS'), SHEETS = w.g('PFX_SHOT_FX');
         var ids = {};
         Object.keys(M).forEach(function (c) { Object.keys(M[c]).forEach(function (a) { M[c][a].forEach(function (m) { ids[m.id] = m; }); }); ids[U[c].id] = U[c]; });
         var MM = w.g('CG_MONSTER_MOVES');
         Object.keys(MM).forEach(function (k) { Object.keys(MM[k]).forEach(function (a) { MM[k][a].forEach(function (m) { ids[m.id] = m; }); }); });
+        var WM = w.g('CG_WEAPON_MOVES');
+        Object.keys(WM).forEach(function (k) { Object.keys(WM[k]).forEach(function (a) { [].concat(WM[k][a]).forEach(function (m) { if (m && m.id) ids[m.id] = m; }); }); });
         var SP = w.g('CG_SPELL_MOVES');
         Object.keys(SP).forEach(function (c) { SP[c].forEach(function (m) { ids[m.id] = m; }); });
         var n = 0;
@@ -693,7 +719,7 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
             expect(!!ids[id], 'a real move: ' + id).toBe(true);
             T[id].forEach(function (s) {
                 if (s.noShot) { expect(ids[id].kind, id + ' noShot on a ranged move').toBe('ranged'); return; }
-                expect(!!D[s.fx], id + ' -> baked sheet ' + s.fx).toBe(true); n++;
+                expect(!!D[s.fx], id + ' -> effect ' + s.fx).toBe(true); n++;
                 expect(['foe', 'foeBody', 'self', 'selfBody', 'mid'].indexOf(s.on || 'foe') >= 0, id + ' on').toBe(true);
             });
         });
@@ -708,8 +734,8 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         Object.keys(M).forEach(function (c) { expect(!!T[U[c].id], c + ' ult').toBe(true); });
     });
 
-    it('rare gear: rarity sparks, unique signatures and loot beams all point at baked sheets and real items', function (ctx) {
-        var w = ctx.world, D = w.g('PFX_DATA'), SP = w.g('PFX_RARITY_SPARK'), U = w.g('PFX_UNIQUE_FX'), DEF = w.g('PFX_UNIQUE_DEFAULT'), UL = w.g('UNIQUE_LEGENDARIES');
+    it('rare gear: rarity sparks, unique signatures and loot beams all point at real effects and items', function (ctx) {
+        var w = ctx.world, D = w.g('VFX_RECIPES'), SP = w.g('PFX_RARITY_SPARK'), U = w.g('PFX_UNIQUE_FX'), DEF = w.g('PFX_UNIQUE_DEFAULT'), UL = w.g('UNIQUE_LEGENDARIES');
         Object.keys(SP).forEach(function (r) { SP[r].forEach(function (n) { expect(!!D[n], r + ' spark ' + n).toBe(true); }); });
         ['blue', 'yellow', 'green', 'orange', 'red', 'teal'].forEach(function (r) { expect(!!D['pickups-loot-beam-' + r], r + ' beam').toBe(true); });
         var ids = {};
@@ -719,7 +745,7 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         Object.keys(DEF).forEach(function (r) { expect(!!D[DEF[r][0]], r + ' default').toBe(true); });
     });
 
-    it("a hero's weapon rarity comes from its look, and a loot drop plays the chest and beam once loaded", async function (ctx) {
+    it("a hero's weapon rarity comes from its look, and a loot drop plays the chest and beam", async function (ctx) {
         var w = ctx.world, me = await mageReady(w);
         var item = { base_id: w.g("UNIQUE_LEGENDARIES.red.weapon.id"), rarity: 'red', slot: 'weapon', equipped_slot: 'weapon' };
         await awaitInWorld(w, me.setAvatar(w.g('heroSpecFor')('mage', null, [item])));
@@ -735,9 +761,8 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         expect(me.arena.fxLayer.children.length, 'cleaned').toBe(0);
     }, { timeout: 20000 });
 
-    it('our own effect (tools/fx-own): the rune awakening plays once when the ult fills, not on every refresh', async function (ctx) {
+    it('the rune awakening plays once when the ult fills, not on every refresh', async function (ctx) {
         var w = ctx.world, me = await mageReady(w);
-        expect(w.g("PFX_DATA['own-rune-awaken'].src")).toBe('own/rune-awaken');
         expect(await awaitInWorld(w, w.g("pfxLoad('own-rune-awaken')"))).toBe(true);
         me.setUltReady(false);
         me.setUltReady(true);
@@ -748,17 +773,7 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         expect(me.arena.pfxLive).toBe(0);
     }, { timeout: 20000 });
 
-    it('a class only fetches its own sheets when it steps into the arena', async function (ctx) {
-        var w = ctx.world;
-        w.g('PFX_NO_PRELOAD = false; PFX.textures = {}; PFX.loading = {}; PFX.preloaded = {}');
-        w.g("pfxPreloadClass('warrior')");
-        var asked = Object.keys(w.g('PFX.loading'));
-        expect(asked.indexOf('melee-sword-slash') >= 0, 'warrior slash requested').toBe(true);
-        expect(asked.indexOf('holy-holy-pillar') >= 0, 'no paladin pillar').toBe(false);
-        expect(asked.indexOf('shadow-dark-explosion') >= 0, 'no necromancer blast').toBe(false);
-    });
-
-    it("the mage's fireball flies as the baked pixelfx fireball, blows up, and leaves nothing behind", async function (ctx) {
+    it("the mage's fireball flies as the live-drawn fireball, blows up, and leaves nothing behind", async function (ctx) {
         var w = ctx.world, me = await mageReady(w);
         expect(await awaitInWorld(w, w.g('pfxLoad')('fire-fireball'))).toBe(true);
         expect(await awaitInWorld(w, w.g('pfxLoad')('explosions-small-explosion'))).toBe(true);
@@ -767,7 +782,7 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         me._perform(move);
         await pumpFrames(w, 330);
         expect(meshes(w, arena.fxLayer), 'the fireball, in flight').toBeGreaterThan(0);
-        expect(w.g('PFX.broken'), 'shader works').toBe(false);
+        expect(w.g('VFX.broken'), 'shader works').toBe(false);
         await pumpFrames(w, 450);
         expect(arena.pfxBack && meshes(w, arena.pfxBack), 'the blast\'s smoke, behind the fighters').toBeGreaterThan(0);
         await pumpFrames(w, 2200);
@@ -775,16 +790,50 @@ describe('Pixel effects (pfx.js: baked pixelfx sheets)', { isolate: 'each' }, fu
         expect(arena.pfxBack.children.length, 'back cleaned up').toBe(0);
     }, { timeout: 20000 });
 
-    it('until the sheets are in, the old vector fireball plays instead (nothing waits on an image)', async function (ctx) {
+    it("if a device can't draw an effect, the old vector one plays and nothing breaks", async function (ctx) {
         var w = ctx.world, me = await mageReady(w);
-        await awaitInWorld(w, w.g('pfxLoad')('fire-fireball')); // the page's own preload is done...
-        w.g('PFX.textures = {}');                                 // ...then "not loaded yet"
+        w.g("pfxLoad('fire-fireball'); pfxLoad('explosions-small-explosion'); VFX.programs = {}; VFX_SHADERS.comet = 'not a shader'");
         me._perform(w.g("CG_MOVES.mage.sword.find(function (m) { return m.id === 'm.fireball'; })"));
         await pumpFrames(w, 330);
+        expect(w.g('VFX.broken'), 'noticed').toBe(true);
         expect(me.arena.fxLayer.children.length, 'something flew').toBeGreaterThan(0);
-        expect(meshes(w, me.arena.fxLayer), 'not the baked one').toBe(0);
+        expect(meshes(w, me.arena.fxLayer), 'the vector one').toBe(0);
         await pumpFrames(w, 1500);
         expect(me.arena.fxLayer.children.length, 'cleaned up').toBe(0);
+        expect(me.arena.pfxLive || 0, 'nothing left counting').toBe(0);
+    }, { timeout: 20000 });
+
+    it('a device that cannot keep up gets lighter effects, a quick one or one slow frame does not', async function (ctx) {
+        var w = ctx.world, clock = 1000, real = w.win.performance.now;
+        await awaitInWorld(w, w.g('cgInitShared()'));
+        w.g('VFX.lite = false; VFX.frameMs = 16; VFX.lastFrame = 1000');
+        w.win.performance.now = function () { return clock; };
+        var run = function (n, ms) { for (var i = 0; i < n; i++) { clock += ms; w.g('vfxGauge()'); } };
+        run(200, 16); run(1, 120); run(100, 18); run(3, 5000);
+        expect(w.g('VFX.lite'), 'fine').toBe(false);
+        var full = w.g("vfxBuild('fire-meteor', VFX_TIMES['fire-meteor'])").count;
+        run(60, 45);
+        w.win.performance.now = real;
+        expect(w.g('VFX.lite'), 'slow').toBe(true);
+        expect(w.g("vfxBuild('fire-meteor', VFX_TIMES['fire-meteor'])").count, 'fewer particles').toBeLessThan(full);
+    });
+
+    it('low graphics plays none of them; a hit lands on its moment; a beam reaches the foe', async function (ctx) {
+        var w = ctx.world, me = await mageReady(w), a = me.arena, play = w.g('pfxPlay');
+        ['fire-meteor', 'arcane-arcane-beam'].forEach(function (n) { w.g('pfxLoad')(n); });
+        w.g('cgToggleLowGraphics()');
+        expect(play(a, 'fire-meteor', 10, 10), 'low graphics').toBe(null);
+        w.g('cgToggleLowGraphics()');
+        // started part-way in so its contact still lands with the blow
+        var inst = play(a, 'fire-meteor', 100, 100, { skipMs: 200 });
+        expect(inst.H).toBe(w.g("VFX_TIMES['fire-meteor'].hit"));
+        expect(inst.D, 'keeps its own pace').toBe(w.g("VFX_TIMES['fire-meteor'].ms"));
+        var k = w.g('pfxScale')(a) * 0.5, beam = play(a, 'arcane-arcane-beam', 100, 100, { scale: 0.5, reach: 240, ms: 900 });
+        expect(Math.round(beam.reach * k)).toBe(240);
+        expect(beam.D, 'a loop fills the time it is given').toBe(900);
+        await pumpFrames(w, 3000);
+        expect(a.pfxLive).toBe(0);
+        expect(w.g('VFX.live'), 'particles given back').toBe(0);
     }, { timeout: 20000 });
 });
 
