@@ -243,10 +243,49 @@ describe('Seeded determinism', { world: false }, function () {
             c.win.__setSeed(8); c.g('createBoard()');
             expect(JSON.stringify(boardTypes(a)) === JSON.stringify(boardTypes(c))).toBe(false);
         } finally { a.destroy(); b.destroy(); c.destroy(); }
-    });
+    }, { timeout: 60000 }); // three full worlds: ~7s on a CI runner, over 15s on a slow one
 });
 
 describe('Level start (regressions)', { isolate: 'each', world: { pixi: false } }, function () {
+    // v1.65: an ult used while the opening board was still settling handed
+    // the turn over early; the enemy's planned swap then matched nothing and
+    // the fight froze on its turn for good (found by tests/balance-run.html).
+    it("an enemy swap that matches nothing doesn't freeze the fight: it tries again", async function (ctx) {
+        var w = ctx.world, tries = 0;
+        await startSolo(w, 'WARRIOR', { immortal: true });
+        setBoard(w, noMatchBoard());
+        w.g('isPlayerTurn = false; isProcessing = true');
+        var real = w.win.enemyPlayTurn;
+        w.win.enemyPlayTurn = function () {
+            tries++;
+            if (tries === 1) { w.g('attemptSwap(tiles[0], tiles[1])'); return; }
+            w.win.enemyPlayTurn = real;
+            real();
+        };
+        w.win.enemyPlayTurn();
+        await w.settle(60000);
+        expect(tries).toBe(2);
+        expect(w.g('isPlayerTurn')).toBe(true);
+        expect(w.g('isProcessing')).toBe(false);
+        expect(w.$('grid').classList.contains('locked')).toBe(false);
+    });
+
+    it('an enemy that keeps missing passes its turn, also a swift one', async function (ctx) {
+        var w = ctx.world, tries = 0;
+        await startSolo(w, 'WARRIOR', { immortal: true });
+        for (var type of ['normal', 'swift']) {
+            tries = 0;
+            setBoard(w, noMatchBoard());
+            w.g('currentMinionType = ' + JSON.stringify(type) + '; swiftBonusUsed = false; isPlayerTurn = false; isProcessing = true');
+            w.win.enemyPlayTurn = function () { tries++; w.g('attemptSwap(tiles[0], tiles[1])'); };
+            w.win.enemyPlayTurn();
+            await w.settle(60000);
+            expect(tries, type).toBe(w.g('ENEMY_MISS_LIMIT'));
+            expect(w.g('isPlayerTurn'), type).toBe(true);
+            expect(w.g('enemyMisses'), type).toBe(0);
+        }
+    });
+
     // The opening board's own cleanup cascade used to leave
     // extraTurnTriggered=true whenever it happened to land a 4+ match,
     // giving the first player move of the level a free extra turn.

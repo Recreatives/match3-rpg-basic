@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Co-op koşu simülatörü</title>
+<!-- Dev tool: whole CO-OP runs. Two real games (seeded test worlds, fake
+     clock, no server) joined over one realtime bus, two bots that take
+     turns, always vote loyal / continue, and pick their one reward per
+     floor like tests/balance-run.html's. Open /tests/balance-coop.html:
+       pairs=WARRIOR+MAGE,ROGUE+DRUID   runs=2   max=60
+       herolvl=10   gear=yellow (default none)   think=2500
+       keep=1       leave the last pair alive as window.__PAIR__ (to look at a stuck run)
+       pre=JS       run in both games first (see balance-run.html)
+     window.__RUNS__ holds the results. -->
+<style>
+  body { margin: 0; background: #10161d; color: #e8eef4; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; padding: 12px 16px; }
+  #world-host { position: fixed; left: -10000px; top: 0; } #world-host iframe { border: 0; display: block; }
+</style>
+</head>
+<body>
+<h1 style="font-size:1.1rem">Co-op koşu simülatörü</h1>
+<div id="status">Hazırlanıyor…</div>
+<pre id="summary"></pre>
+<script src="harness.js"></script>
+<script src="helpers.js"></script>
+<script>
+(async function () {
+    const P = new URLSearchParams(location.search);
+    const pairs = (P.get('pairs') || 'WARRIOR+MAGE,PALADIN+ROGUE,BERSERKER+DRUID,ARCHER+NECROMANCER,STORMCALLER+ALCHEMIST').split(/[,]/).map(p => p.split(/[+ ]/));
+    const runs = +(P.get('runs') || 2), maxFloor = +(P.get('max') || 60), heroLvl = +(P.get('herolvl') || 10), think = +(P.get('think') || 2500), gear = P.get('gear') || '';
+    const MAX_TURNS = 300; // per floor, both players together
+    const status = document.getElementById('status'), t0 = performance.now(), out = [];
+
+    async function player(id, cls, seed, bus) {
+        const w = await createWorld({ userId: id, realtimeBus: bus, seed, pixi: false });
+        w.win.PFX_NO_PRELOAD = true;
+        w.g('awardLootDrop = async function () {}; adjustWallet = async function () { return null; }; awardRunXp = async function () {}; claimDailyQuest = function () {}; unlockAchievement = function () {}');
+        if (P.get('pre')) w.g(P.get('pre'));
+        w.g('if (typeof activeCharacter !== "undefined" && activeCharacter) activeCharacter.level = ' + heroLvl);
+        w.g('currentOwnedItems = ' + (gear ? `EQUIP_SLOTS.map(function (slot, i) {
+            var it = generateItem(slot.replace(/[12]$/, ''), ${JSON.stringify(gear)}, { level: ${heroLvl}, cls: ${JSON.stringify(cls.toLowerCase())} });
+            return it && Object.assign(it, { id: 'g' + i, equipped_slot: slot, character_id: activeCharacter ? activeCharacter.id : undefined });
+        }).filter(Boolean)` : '[]'));
+        w.g('selectedClass = CLASSES.' + cls + '; rebuildTileStats()');
+        w.g(`coopShowRewardPick = function () {
+            const want = { shield: 3, energy: 3, ult_dmg: 0.25, heart: 1.5, sword: 1.8, lifeSteal: 2, skull_dmg: 0.1, skull_self_dmg: -0.1 };
+            const value = r => rewardEffects(r, true).reduce((n, e) => n + (e.to - e.from) * (want[e.key] || 0), 0);
+            applyReward([0, 1, 2].map(() => rollOneReward(true)).sort((a, b) => value(b) - value(a))[0], true);
+        }`);
+        // the strongest swap on the shared board
+        w.g(`window.__best = function () {
+            let best = null;
+            for (let i = 0; i < 64; i++) for (const j of [i % 8 < 7 ? i + 1 : -1, i + 8 < 64 ? i + 8 : -1]) {
+                if (j < 0) continue;
+                const a = coopTiles[i].dataset.type, b = coopTiles[j].dataset.type;
+                coopTiles[i].dataset.type = b; coopTiles[j].dataset.type = a;
+                const score = findMatchGroups(coopTiles, 8).reduce((n, g) => n + getMatchShapeInfo(g.indices.length, g.subShape === 'cross').multiplier * ({ sword: 1.2, skull: 1.5 }[g.type] || 1), 0);
+                coopTiles[i].dataset.type = a; coopTiles[j].dataset.type = b;
+                if (score && (!best || score > best.score)) best = { i, j, score };
+            }
+            return best;
+        }`);
+        return w;
+    }
+
+    async function run(a, b, n) {
+        const bus = { channels: {}, queue: [] };
+        const H = await player('hana', a, 33 + n * 101, bus), G = await player('gus', b, 44 + n * 211, bus), W = [H, G];
+        try {
+            W.forEach(w => { w.$('coop-room-input').value = 'SIMROOM'; });
+            H.g('coopJoinRoom()'); await settleAll(W, bus);
+            G.g('coopJoinRoom()'); await settleAll(W, bus);
+            let floor = 1, turns = 0, idle = 0;
+            const log = [];
+            const armor = () => Math.max(H.g('coopMyArmor'), G.g('coopMyArmor'));
+            while (floor <= maxFloor) {
+                if (H.g('coopLevel') > floor) {
+                    log.push({ floor, turns, armor: armor() });
+                    floor = H.g('coopLevel');
+                    turns = 0;
+                    status.textContent = a + '+' + b + ' · koşu ' + (n + 1) + ' · kat ' + floor + ' · ' + Math.round((performance.now() - t0) / 1000) + ' sn';
+                    continue;
+                }
+                if (W.every(w => w.g('coopVoteOpen'))) {
+                    W.forEach(w => w.g("coopSubmitVote(coopVoteKind === 'exit' ? 'continue' : 'loyal')"));
+                    await settleAll(W, bus);
+                    idle = 0;
+                    continue;
+                }
+                if (H.g('coopMatchOver') && H.g('coopMyDown') && H.g('coopAllyDown')) return { floor: floor - 1, end: 'öldü', log };
+                const me = W.find(w => w.g('coopMyTurn && !coopProcessing && !coopMatchOver && !coopMyDown'));
+                if (!me) {
+                    if (++idle > 40) return { floor: floor - 1, end: 'kilit', log, why: W.map(w => w.g('JSON.stringify({ turn: coopMyTurn, busy: coopProcessing, over: coopMatchOver, down: coopMyDown, vote: coopVoteOpen, hp: coopMyHP, enemy: coopEnemyHP, pending: !!coopPendingResolution })')) };
+                    await settleAll(W, bus);
+                    for (const w of W) await w.tick(500);
+                    continue;
+                }
+                idle = 0;
+                if (++turns > MAX_TURNS) return { floor: floor - 1, end: 'uzun savaş', log };
+                if (me.g('coopUltCharge >= 100')) me.g('coopUseUltimate()');
+                else {
+                    if (think) for (const w of W) await w.tick(think);
+                    const m = me.g('__best()');
+                    if (m) { me.g('coopHandleTap')(me.g('coopTiles')[m.i]); me.g('coopHandleTap')(me.g('coopTiles')[m.j]); }
+                }
+                await settleAll(W, bus);
+            }
+            return { floor: maxFloor, end: 'limit', log };
+        } finally { if (!P.get('keep')) { H.destroy(); G.destroy(); } else window.__PAIR__ = { H, G, bus }; }
+    }
+
+    for (const [a, b] of pairs) for (let n = 0; n < runs; n++) out.push(Object.assign({ pair: a + '+' + b }, await run(a, b, n)));
+    const f = out.map(r => r.floor).sort((x, y) => x - y), avg = l => l.reduce((x, y) => x + y, 0) / l.length;
+    const at = k => { const L = out.map(r => r.log.find(x => x.floor === k)).filter(Boolean); return L.length ? `kat ${k}: ${L.length} koşu · ${avg(L.map(x => x.turns)).toFixed(1)} tur · zırh ${Math.round(avg(L.map(x => x.armor)))}` : `kat ${k}: geçen yok`; };
+    const summary = `Geçilen kat: en az ${f[0]} · ortanca ${f[f.length >> 1]} · en çok ${f[f.length - 1]} · sınıra (${maxFloor}) gelen ${out.filter(r => r.end === 'limit').length}/${out.length}\n`
+        + out.map(r => `${r.pair} ${r.floor} ${r.end}${r.why ? ' ' + r.why.join(' / ') : ''}`).join('\n') + '\n' + [1, 5, 10, 20, 30, 40, 50].map(at).join('\n');
+    document.getElementById('summary').textContent = summary;
+    status.textContent = 'Bitti: ' + Math.round((performance.now() - t0) / 1000) + ' sn';
+    window.__RUNS__ = { out, summary };
+})().catch(e => { document.getElementById('status').textContent = 'HATA: ' + (e && e.stack || e); window.__RUNS__ = { error: String(e && e.stack || e) }; });
+</script>
+</body>
+</html>

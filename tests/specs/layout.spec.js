@@ -46,7 +46,7 @@ describe('Layout: solo screen fits without scrolling', { world: false }, functio
                 var board = w.$('grid').getBoundingClientRect().width;
                 expect(board, 'board stays playable').toBeGreaterThanOrEqual(220);
             } finally { w.destroy(); }
-        });
+        }, { timeout: 60000 }); // a whole rendered world: 1920x1080 took over 15s on a slow CI runner
     });
 });
 
@@ -72,7 +72,7 @@ describe('Layout: solo screen fits without scrolling', { world: false }, functio
                     expect(offscreen(w, ids, W, H)).toEqual([]);
                     expect(w.$(mode + '-grid').getBoundingClientRect().width, 'board stays playable').toBeGreaterThanOrEqual(220);
                 } finally { w.destroy(); }
-            });
+            }, { timeout: 60000 });
         });
     });
 });

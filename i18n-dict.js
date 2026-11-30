@@ -445,6 +445,8 @@ const EN_DICT = {
     'aktif: {desc}': 'active: {desc}',
     'tümü kuşanılınca: {desc}': 'once all equipped: {desc}',
     'Envanter': 'Inventory',
+    '(zırh dolu)': '(armor full)', '💖 Maks Can': '💖 Max HP',
+    'Zırhın yıprandı: {from} → {to}': 'Your armor wore down: {from} → {to}',
     'Henüz eşyan yok.': "You don't have any items yet.",
     '✔ Toplu seç': '✔ Pick many', '✖ Seçimi bitir': '✖ Stop picking',
     'Kuşandığımdan zayıf': 'Weaker than worn',

@@ -806,12 +806,14 @@ body {
 .reward-card .reward-stars { letter-spacing: 1px; white-space: nowrap; }
 .reward-card .reward-stars i { font-style: normal; opacity: 0.28; }
 .reward-card b, .reward-card small { padding: 0 12px; }
+.reward-card .reward-effects { display: flex; flex-wrap: wrap; gap: 1px 12px; }
+.reward-effects span { white-space: nowrap; }
 /* phones and short screens: the board is too small to hold three readable cards, so
    the choice (and only that) takes the whole screen */
-@media (max-height: 780px), (max-width: 480px) {
+@media (max-height: 780px), (max-width: 700px), (max-width: 1000px) and (max-height: 960px) {
     .game-overlay.visible:has(#reward-area[style*="flex"]) { position: fixed; inset: 0; width: auto; height: auto; z-index: 60; }
     .game-overlay:has(#reward-area[style*="flex"]) .overlay-title { font-size: 1.3rem; margin: 4px 0 8px; }
-    #reward-area { max-width: 460px; max-height: 100%; min-height: 0; padding-bottom: 4px; }
+    #reward-area { max-width: 560px; max-height: 100%; min-height: 0; padding-bottom: 4px; }
     .reward-btn.reward-card { padding-bottom: 6px; }
     .reward-card .reward-ribbon { margin-bottom: 3px; }
 }

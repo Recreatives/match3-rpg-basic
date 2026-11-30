@@ -254,6 +254,21 @@ describe('DOM rules from CLAUDE.md', { world: { pixi: false } }, function () {
         html = await readSource('index.html');
     });
 
+    // plain scripts share one scope: a second let/const of a name stops its
+    // whole file from loading, a second function quietly replaces the first
+    it('no two scripts declare the same top-level name', async function () {
+        var files = (html.match(/<script src="[\w-]+\.js/g) || []).map(function (s) { return s.slice(13); }), seen = {}, bad = [];
+        expect(files.length).toBeGreaterThan(20);
+        for (var i = 0; i < files.length; i++) {
+            var text = await readSource(files[i]), re = /^(?:async\s+)?(?:let|const|var|function\*?|class)\s+([A-Za-z_$][\w$]*)/gm, m;
+            while ((m = re.exec(text))) {
+                if (seen[m[1]]) bad.push(m[1] + ': ' + seen[m[1]] + ' and ' + files[i]);
+                seen[m[1]] = files[i];
+            }
+        }
+        expect(bad).toEqual([]);
+    });
+
     it('index.html has no duplicate element ids', function () {
         var ids = (html.match(/\sid="[^"]+"/g) || []).map(function (s) { return s.slice(5, -1); });
         expect(ids.filter(function (id, i) { return ids.indexOf(id) !== i; })).toEqual([]);

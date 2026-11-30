@@ -164,7 +164,7 @@ describe('Colors that have to be told apart', { world: { pixi: false } }, functi
 
     it('three reward cards can be read in full on every screen', function (ctx) {
         var w = ctx.world, bad = [];
-        [[320, 568], [360, 640], [375, 667], [390, 701], [360, 740], [320, 781], [360, 781], [412, 781], [412, 915], [480, 900], [481, 900], [568, 320], [600, 781], [844, 390], [768, 1024], [1280, 800]].forEach(function (s) {
+        [[320, 568], [360, 640], [375, 667], [390, 701], [360, 740], [320, 781], [360, 781], [412, 781], [412, 915], [480, 900], [481, 900], [568, 320], [600, 781], [700, 900], [701, 900], [701, 781], [701, 961], [900, 781], [1000, 960], [1000, 961], [1001, 781], [1001, 960], [844, 390], [768, 1024], [1280, 800]].forEach(function (s) {
             w.frame.style.width = s[0] + 'px';
             w.frame.style.height = s[1] + 'px';
             deal(w, ['epic', 'legendary', 'legendary']).forEach(function (card, i) {

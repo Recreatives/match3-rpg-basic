@@ -43,7 +43,13 @@ function rebuildTileStats() {
     applyEquippedItemBonuses(TILE_STATS, currentOwnedItems);
     applyActiveAchievementBonuses(TILE_STATS, currentActiveAchievements);
     applyLearnedTalentBonuses(TILE_STATS, currentLearnedTalents);
+    rewardBase = { ...TILE_STATS };
+    rewardGains = {};
 }
+
+// What the run started with, and what its picked rewards added to each
+// stat so far: { raw: as written on the rewards, real: after softGain }.
+let rewardBase = {}, rewardGains = {};
 
 // Talent tree (Phase 1) - permanent, run-independent bonuses spent from
 // points earned via PvP wins + daily quests claimed (see
@@ -109,11 +115,27 @@ const BALANCE = {
     enrageMult: 1.15,       // ... and this much harder below half HP
     bossCareless: 0.6,      // share of a boss's turns played like a monster's (which errs 30%) -
                             // a boss that always found the best move chained extra turns at will
+    // Runs have to end (v1.65, solo and co-op, never PvP; measured with
+    // tests/balance-run.html, see docs/BALANCE-R0.md)
+    lateFloor: 10,          // after this floor ...
+    lateGrowth: 1.05,       // ... enemy HP and power also grow by this factor per floor
+    lateGrowthCoop: 1.02,   // softer in co-op: HP stays 100, one reward a floor, enemies x1.5 already
+    armorCarry: 0.25,       // share of the armor kept for the next floor
+    armorCap: 0.75,         // most armor, x max HP
+    energyCap: 30,          // most ult charge (%) a plain match of 3 gives
+    gainPower: 0.6,         // picked rewards: past a doubled stat, gains follow this power (softGain)
 };
-function getEnemyStatsForLevel(lvl, isBoss) {
+function lateFloorScale(lvl, coop) { return Math.pow(coop ? BALANCE.lateGrowthCoop : BALANCE.lateGrowth, Math.max(0, lvl - BALANCE.lateFloor)); }
+// An enemy's HP on a floor (co-op adds its own tax on top).
+function enemyMaxHpForLevel(lvl, isBoss, coop) {
+    return (BALANCE.enemyHpBase + (lvl - 1) * BALANCE.enemyHpPerLevel) * (isBoss ? BALANCE.bossHpMult : 1) * lateFloorScale(lvl, coop);
+}
+// Armor after gaining some: never past the cap.
+function cappedArmor(armor, gain, maxHP) { return Math.max(armor, Math.min(armor + gain, Math.round(maxHP * BALANCE.armorCap))); }
+function getEnemyStatsForLevel(lvl, isBoss, coop) {
     let scale = 1 + (lvl - 1) * BALANCE.enemyStatGrowth;
     if (isBoss) scale *= BALANCE.bossStatMult;
-    scale *= BALANCE.enemyPower;
+    scale *= BALANCE.enemyPower * lateFloorScale(lvl, coop);
     return {
         sword: Math.round(4 * scale),
         heart: Math.round(3 * scale),
@@ -368,7 +390,7 @@ function makeSinglePlayerCombatContext() {
         // directly, only deal damage/heal, so these didn't exist yet.
         getSelfHP() { return playerHP; },
         getMaxHP() { return maxPlayerHP; },
-        addArmor(amount) { playerArmor += amount; },
+        addArmor(amount) { playerArmor = cappedArmor(playerArmor, amount, maxPlayerHP); },
         addEnergy(amount) { ultCharge = Math.min(ultCharge + amount, 100); },
         grantExtraTurn() { extraTurnTriggered = true; },
         // status.js - only the solo context has it; the class ults check for it
@@ -544,7 +566,7 @@ function startLevel() {
     enemySprite.classList.add('enemy-display');
 
     let isBoss = (level % 5 === 0);
-    maxEnemyHP = Math.round((BALANCE.enemyHpBase + (level - 1) * BALANCE.enemyHpPerLevel) * (isBoss ? BALANCE.bossHpMult : 1));
+    maxEnemyHP = Math.round(enemyMaxHpForLevel(level, isBoss));
     enemyHP = maxEnemyHP;
 
     currentMinionType = minionTypeForLevel(level);
@@ -673,6 +695,18 @@ function winLevel() {
     overlay.classList.add('visible');
 }
 
+// Between two floors: half the missing HP back, and the armor wears down.
+function restBeforeNextFloor() {
+    let healed = Math.ceil((maxPlayerHP - playerHP) * LEVEL_CLEAR_HEAL_PERCENT);
+    if (healed > 0) {
+        playerHP = Math.min(playerHP + healed, maxPlayerHP);
+        log(tf('Savaş öncesi dinlenme: +{healed} Can', { healed }), 'log-heal');
+    }
+    let kept = Math.floor(playerArmor * BALANCE.armorCarry);
+    if (kept < playerArmor) log(tf('Zırhın yıprandı: {from} → {to}', { from: playerArmor, to: kept }), 'log-armor');
+    playerArmor = kept;
+}
+
 function updateRewardTitle() {
     if (rewardPicksLeft > 0) {
         overlayTitle.innerText = tf('ZAFER! {n} ÖDÜL SEÇ', { n: rewardPicksLeft });
@@ -691,12 +725,7 @@ function updateRewardTitle() {
     overlayBtn.innerText = t("SONRAKİ SEVİYE");
     overlayBtn.style.display = 'block';
     overlayBtn.onclick = () => {
-        let missingHP = maxPlayerHP - playerHP;
-        let healed = Math.ceil(missingHP * LEVEL_CLEAR_HEAL_PERCENT);
-        if (healed > 0) {
-            playerHP = Math.min(playerHP + healed, maxPlayerHP);
-            log(tf('Savaş öncesi dinlenme: +{healed} Can', { healed }), 'log-heal');
-        }
+        restBeforeNextFloor();
         // Faz 11 (graphics roadmap, 2nd wave) - a brief curtain instead of
         // snapping straight to the new board.
         if (typeof cgLevelTransition === 'function') cgLevelTransition();
@@ -723,12 +752,7 @@ function showBossCheckpoint() {
     continueBtn.onclick = () => {
         if (typeof trackEvent === 'function') trackEvent('boss_checkpoint_choice', { choice: 'continue', level });
         container.style.display = 'none';
-        let missingHP = maxPlayerHP - playerHP;
-        let healed = Math.ceil(missingHP * LEVEL_CLEAR_HEAL_PERCENT);
-        if (healed > 0) {
-            playerHP = Math.min(playerHP + healed, maxPlayerHP);
-            log(tf('Savaş öncesi dinlenme: +{healed} Can', { healed }), 'log-heal');
-        }
+        restBeforeNextFloor();
         level++;
         startLevel();
     };
@@ -817,7 +841,51 @@ const REWARD_POOL = [
     { tier: 'legendary', name: 'Ezici Güç', desc: 'Maks Can +60, Kalkan +4, Kılıç +2', fn: () => { maxPlayerHP += 60; playerHP += 60; TILE_STATS.shield += 4; TILE_STATS.sword += 2; } }
 ];
 
-function rollOneReward() {
+// --- what a reward really adds ---
+// In full until the stat has doubled since the run began; after that the
+// total follows start x (gained / start) ^ gainPower, so piling onto one
+// stat adds less and less. Still at least +1 a pick: no reward is wasted.
+// Life steal and max HP aren't touched.
+const SOFT_STATS = ['sword', 'shield', 'heart', 'energy', 'ult_dmg', 'skull_dmg', 'skull_self_dmg'];
+function softGain(start, raw) {
+    start = Math.max(1, start);
+    return raw <= start ? raw : start * Math.pow(raw / start, BALANCE.gainPower);
+}
+
+// Runs a reward's fn, then trims what it added. `fixedHp`: co-op, where
+// everyone has the same max HP - a reward's HP part does nothing there.
+function gainReward(reward, fixedHp) {
+    const before = { ...TILE_STATS }, hp = [playerHP, maxPlayerHP];
+    reward.fn();
+    if (fixedHp) [playerHP, maxPlayerHP] = hp;
+    SOFT_STATS.forEach(k => {
+        const raw = TILE_STATS[k] - before[k];
+        if (raw <= 0) return;
+        const g = rewardGains[k] || (rewardGains[k] = { raw: 0, real: 0 });
+        g.raw += raw;
+        let add = Math.round(softGain(rewardBase[k] || 0, g.raw)) - g.real;
+        add = Math.min(raw, Math.max(k === 'skull_self_dmg' ? 0 : 1, add));
+        if (k === 'energy') add = Math.min(add, Math.max(0, BALANCE.energyCap - before.energy));
+        g.real += add;
+        TILE_STATS[k] = before[k] + add;
+    });
+}
+
+// What picking it would do right now: [{ key, label, from, to, bad }].
+// Tries it out and puts everything back.
+function rewardEffects(reward, fixedHp) {
+    const stats = { ...TILE_STATS }, hp = [playerHP, maxPlayerHP], gains = JSON.parse(JSON.stringify(rewardGains));
+    gainReward(reward, fixedHp);
+    const list = Object.keys(STAT_DISPLAY_LABELS).filter(k => TILE_STATS[k] !== stats[k])
+        .map(k => ({ key: k, label: STAT_DISPLAY_LABELS[k], from: stats[k], to: TILE_STATS[k], bad: k === 'skull_self_dmg' }));
+    if (maxPlayerHP !== hp[1]) list.push({ key: 'maxHP', label: '💖 Maks Can', from: hp[1], to: maxPlayerHP, bad: false });
+    Object.assign(TILE_STATS, stats);
+    [playerHP, maxPlayerHP] = hp;
+    rewardGains = gains;
+    return list;
+}
+
+function rollOneReward(fixedHp) {
     let rand = Math.random();
     let chosenTier = 'common';
 
@@ -826,7 +894,9 @@ function rollOneReward() {
     else if (rand < 0.30) chosenTier = 'rare';
     else if (rand < 0.60) chosenTier = 'uncommon';
 
-    let pool = REWARD_POOL.filter(r => r.tier === chosenTier);
+    // never one that would do nothing (energy, once it's at its cap)
+    const useful = r => rewardEffects(r, fixedHp).some(e => !e.bad);
+    let pool = REWARD_POOL.filter(r => r.tier === chosenTier && useful(r));
     if (pool.length === 0) pool = REWARD_POOL.filter(r => r.tier === 'common');
     return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -834,9 +904,9 @@ function rollOneReward() {
 // Applies one reward's stat bonus and records it in solo's Loot History -
 // shared by solo's own reward buttons and (for the TILE_STATS/history side
 // of it - co-op keeps its own separate log line) coop.js's per-player picks.
-function applyReward(reward) {
+function applyReward(reward, fixedHp) {
     let prevStats = { ...TILE_STATS, maxHP: maxPlayerHP };
-    reward.fn();
+    gainReward(reward, fixedHp);
     let newStats = { ...TILE_STATS, maxHP: maxPlayerHP };
 
     let diff = {};
@@ -853,14 +923,15 @@ function applyReward(reward) {
 // rarity's color, with a ribbon naming the rarity and one to five stars -
 // never color alone. The cards come in one after another (style.css,
 // reward-btn-reveal) and a legendary gets a light sweep.
-function rewardCard(reward, index) {
+// Under the name: what it does to the hero's numbers right now.
+function rewardCard(reward, index, fixedHp) {
     const tiers = Object.keys(REWARD_TIER_LABELS), stars = tiers.indexOf(reward.tier) + 1;
     const btn = document.createElement('button');
     btn.className = `reward-btn reward-card rarity-${reward.tier} reward-btn-reveal${reward.tier === 'legendary' ? ' reward-btn-legendary-reveal' : ''}`;
     btn.style.animationDelay = (index * 0.12) + 's';
     btn.innerHTML = `<span class="reward-ribbon"><span>${t(REWARD_TIER_LABELS[reward.tier])}</span>`
         + `<span class="reward-stars" aria-label="${stars}/${tiers.length}">${'★'.repeat(stars)}<i>${'★'.repeat(tiers.length - stars)}</i></span></span>`
-        + `<b>${t(reward.name)}</b><small>${t(reward.desc)}</small>`;
+        + `<b>${t(reward.name)}</b><small class="reward-effects">${rewardEffects(reward, fixedHp).map(e => `<span${e.bad ? ' class="bad"' : ''}>${t(e.label)} <strong>${e.from} → ${e.to}</strong></span>`).join('')}</small>`;
     return btn;
 }
 
@@ -999,6 +1070,10 @@ function checkAndSwap(tile1, tile2, allowReselect) {
     }
 }
 
+// Enemy swaps in a row that made no match (see attemptSwap).
+let enemyMisses = 0;
+const ENEMY_MISS_LIMIT = 4;
+
 function attemptSwap(tile1, tile2) {
     // Lock in the speed bonus for this move (player only) before anything
     // else happens - the countdown is about how fast the decision was made.
@@ -1011,7 +1086,19 @@ function attemptSwap(tile1, tile2) {
     // slides back and doesn't cost the turn - fresh speed-bonus window.
     sbTrySwap(soloBoard, tile1, tile2, () => {
         isProcessing = false;
-        if (isPlayerTurn) startPlayerTimer();
+        if (isPlayerTurn) { startPlayerTimer(); return; }
+        // The enemy picks its move 1.6s before making it; the board can
+        // still change in between (an ult used while a new floor's board
+        // was settling), so its swap may match nothing. Nobody's turn ended
+        // then and the fight froze: let it look again, and pass after a few.
+        if (currentState !== STATE.PLAYING) return;
+        enemyMisses++;
+        if (enemyMisses < ENEMY_MISS_LIMIT) setTimeout(enemyPlayTurn, 500);
+        else {
+            log(t("Düşman hamle bulamadı. Pas geçiyor..."), "log-enemy");
+            swiftBonusUsed = true; // no bonus move for passing
+            endTurnLogic();
+        }
     });
 }
 
@@ -1343,17 +1430,20 @@ function applyRPGEffects(type, multiplier) {
 
     } else if (type === 'shield') {
         let baseVal = Math.floor(stats.shield * multiplier);
-        if (isPlayerTurn) playerArmor += baseVal;
-        else enemyArmor += baseVal;
+        let gained = baseVal;
+        if (isPlayerTurn) {
+            gained = cappedArmor(playerArmor, baseVal, maxPlayerHP) - playerArmor;
+            playerArmor += gained;
+        } else enemyArmor += baseVal;
         soloPlayHit(actor, 'shield');
         if (!isPlayerTurn && typeof cgStageDo === 'function') cgStageDo('enemy-sprite', 'playBuff');
-        soloCombatText(actor, '+' + baseVal, 'armor');
-        log(tf('{user} Zırh +{val}', { user: t(user), val: baseVal }), 'log-armor');
+        soloCombatText(actor, '+' + gained, 'armor');
+        log(tf('{user} Zırh +{val}', { user: t(user), val: gained }) + (gained < baseVal ? ' ' + t('(zırh dolu)') : ''), 'log-armor');
         if (passiveCtx) triggerPassiveHook('shield', passiveCtx, { amount: baseVal });
         if (isPlayerTurn && typeof playSound === 'function') playSound('shield');
 
     } else if (type === 'energy') {
-        let baseVal = Math.floor(stats.energy * multiplier);
+        let baseVal = Math.floor((isPlayerTurn ? Math.min(stats.energy, BALANCE.energyCap) : stats.energy) * multiplier);
         soloPlayHit(actor, 'energy');
         if (!isPlayerTurn && typeof cgStageDo === 'function') cgStageDo('enemy-sprite', 'playBuff');
         if (isPlayerTurn) {
@@ -1507,6 +1597,7 @@ function inflictDamage(targetStr, amount) {
 }
 
 function endTurnLogic() {
+    enemyMisses = 0;
     if (currentState !== STATE.PLAYING) return;
     if (enemyHP <= 0 || playerHP <= 0) return;
 
@@ -1894,7 +1985,7 @@ const ENEMY_STAT_DISPLAY_LABELS = {
 function renderStatsTooltip(container, enemyStats) {
     if (!container) return;
     let ownRows = Object.keys(STAT_DISPLAY_LABELS)
-        .map(key => `<div>${t(STAT_DISPLAY_LABELS[key])}: <b>${TILE_STATS[key]}</b></div>`).join('');
+        .map(key => `<div>${t(STAT_DISPLAY_LABELS[key])}: <b>${key === 'energy' && enemyStats ? Math.min(TILE_STATS.energy, BALANCE.energyCap) : TILE_STATS[key]}</b></div>`).join('');
     let html = `<div class="stats-tooltip-col"><h5>${t('SEN')}</h5>${ownRows}</div>`;
     if (enemyStats) {
         let enemyRows = Object.keys(ENEMY_STAT_DISPLAY_LABELS)

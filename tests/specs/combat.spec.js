@@ -492,6 +492,126 @@ describe('Enemy scaling & minions', { isolate: 'each' }, function () {
     });
 });
 
+describe('Runs come to an end (BALANCE, v1.65)', { isolate: 'each' }, function () {
+    it('past floor 10 enemies also grow by a factor, in HP and in power; co-op has its own, softer one', function (ctx) {
+        var w = ctx.world, B = w.g('BALANCE'), hp = w.g('enemyMaxHpForLevel'), st = w.g('getEnemyStatsForLevel');
+        expect(hp(10, false)).toBe(B.enemyHpBase + 9 * B.enemyHpPerLevel);
+        expect(hp(30, false)).toBeCloseTo((B.enemyHpBase + 29 * B.enemyHpPerLevel) * Math.pow(B.lateGrowth, 20), 0.001);
+        expect(st(30, false).skull_dmg).toBe(Math.round(15 * (1 + 29 * B.enemyStatGrowth) * B.enemyPower * Math.pow(B.lateGrowth, 20)));
+        var tax = w.g('COOP_DIFFICULTY_MULT');
+        expect(w.g('coopComputeEnemyMaxHP(10, true)')).toBe(Math.round(hp(10, true) * tax));
+        expect(w.g('coopComputeEnemyMaxHP(30, false)')).toBe(Math.round((B.enemyHpBase + 29 * B.enemyHpPerLevel) * Math.pow(B.lateGrowthCoop, 20) * tax));
+        expect(w.g('coopComputeEnemyStats(30, false)').sword).toBe(Math.round(st(30, false, true).sword * tax));
+        expect(B.lateGrowthCoop < B.lateGrowth).toBe(true);
+    });
+
+    it('armor stops at its cap from every source, and only a share reaches the next floor', async function (ctx) {
+        var w = ctx.world, B = w.g('BALANCE');
+        await startSolo(w, 'WARRIOR');
+        w.g('maxPlayerHP = playerHP = 200; playerArmor = 0; isPlayerTurn = true; TILE_STATS.shield = 100');
+        var cap = Math.round(200 * B.armorCap);
+        w.g("applyRPGEffects('shield', 1)");
+        expect(w.g('playerArmor')).toBe(100);
+        w.g("applyRPGEffects('shield', 4)");
+        expect(w.g('playerArmor')).toBe(cap);
+        w.g('makeSinglePlayerCombatContext().addArmor(500)');
+        expect(w.g('playerArmor')).toBe(cap);
+        w.g('playerHP = 100; restBeforeNextFloor()');
+        expect(w.g('playerArmor')).toBe(Math.floor(cap * B.armorCarry));
+        expect(w.g('playerHP'), 'still rests').toBe(150);
+        // the enemy's armor has no cap
+        w.g("isPlayerTurn = false; enemyArmor = 0; ENEMY_TILE_STATS.shield = 5000; applyRPGEffects('shield', 1)");
+        expect(w.g('enemyArmor')).toBe(5000);
+    });
+
+    it('both ways to the next floor wear the armor down, once', async function (ctx) {
+        var w = ctx.world, B = w.g('BALANCE');
+        await startSolo(w, 'WARRIOR', { level: 2 });
+        w.g('playerArmor = 40; rewardPicksLeft = 0; updateRewardTitle()');
+        w.$('overlay-btn').click();
+        await w.settle(5000);
+        expect(w.g('level')).toBe(3);
+        expect(w.g('playerArmor')).toBe(Math.floor(40 * B.armorCarry));
+        w.g('level = 5; playerArmor = 40; rewardPicksLeft = 0; updateRewardTitle()');
+        w.$('boss-checkpoint').querySelector('.reward-btn').click();
+        await w.settle(5000);
+        expect(w.g('level')).toBe(6);
+        expect(w.g('playerArmor')).toBe(Math.floor(40 * B.armorCarry));
+    });
+
+    it('a plain energy match gives at most the cap; the enemy and PvP are left alone', async function (ctx) {
+        var w = ctx.world, B = w.g('BALANCE');
+        await startSolo(w, 'WARRIOR');
+        w.g("TILE_STATS.energy = 90; ultCharge = 0; isPlayerTurn = true; applyRPGEffects('energy', 1)");
+        expect(w.g('ultCharge')).toBe(B.energyCap);
+        w.g("applyRPGEffects('energy', 2)");
+        expect(w.g('ultCharge')).toBe(Math.min(100, 3 * B.energyCap));
+        w.g("isPlayerTurn = false; enemyHP = 1; maxEnemyHP = 999; ENEMY_TILE_STATS.energy = 90; applyRPGEffects('energy', 1)");
+        expect(w.g('enemyHP')).toBe(46);
+        var pvp = await readSource('pvp.js');
+        ['energyCap', 'armorCap', 'cappedArmor', 'armorCarry'].forEach(function (x) { expect(pvp.indexOf(x), x).toBe(-1); });
+    });
+
+    it('rewards count in full until a stat has doubled, then less and less - but never nothing', async function (ctx) {
+        var w = ctx.world;
+        await startSolo(w, 'WARRIOR');
+        var start = w.g('TILE_STATS.sword'), r = w.g('REWARD_POOL').find(function (x) { return x.name === 'Elmas Bıçak'; }), gains = [], now = start;
+        for (var i = 0; i < 40; i++) {
+            w.g('applyReward')(r);
+            gains.push(w.g('TILE_STATS.sword') - now);
+            now = w.g('TILE_STATS.sword');
+        }
+        var full = Math.floor(start / 3);
+        expect(gains.slice(0, full)).toEqual(gains.slice(0, full).map(function () { return 3; }));
+        expect(Math.min.apply(null, gains), 'never a wasted pick').toBe(1);
+        expect(Math.max.apply(null, gains.slice(10))).toBeLessThan(3);
+        expect(now).toBeLessThan(start + 40 * 3 / 2);
+        // a new run starts over
+        w.g('resetGame()');
+        expect(w.g('TILE_STATS.sword')).toBe(start);
+        w.g('applyReward')(r);
+        expect(w.g('TILE_STATS.sword')).toBe(start + 3);
+    });
+
+    it("the mage's own ult growth isn't mistaken for a reward", async function (ctx) {
+        var w = ctx.world;
+        await startSolo(w, 'MAGE');
+        w.g('TILE_STATS.ult_dmg += 500');
+        var before = w.g('TILE_STATS.ult_dmg');
+        w.g('applyReward')(w.g('REWARD_POOL').find(function (x) { return x.name === 'Küçük Şarj'; }));
+        expect(w.g('TILE_STATS.ult_dmg')).toBe(before + 10);
+    });
+
+    it('the card shows exactly what picking it does, early and late, and looking changes nothing', async function (ctx) {
+        var w = ctx.world;
+        await startSolo(w, 'WARRIOR');
+        var pool = w.g('REWARD_POOL'), all = function () { return w.g('JSON.stringify([TILE_STATS, playerHP, maxPlayerHP, rewardGains])'); };
+        for (var round = 0; round < 4; round++) pool.forEach(function (r) {
+            var before = all(), effects = w.g('rewardEffects')(r), card = w.g('rewardCard')(r, 0);
+            expect(all(), r.name + ': only looking').toBe(before);
+            effects.forEach(function (e) { expect(card.querySelector('.reward-effects').textContent).toContain(e.from + ' → ' + e.to); });
+            expect(card.querySelectorAll('.reward-effects > span').length).toBe(effects.length);
+            w.g('applyReward')(r);
+            effects.forEach(function (e) { expect(e.key === 'maxHP' ? w.g('maxPlayerHP') : w.g('TILE_STATS')[e.key], r.name + ' ' + e.key).toBe(e.to); });
+        });
+        expect(w.g('TILE_STATS.energy')).toBe(w.g('BALANCE.energyCap'));
+    });
+
+    it('at the energy cap, rewards that only give energy are no longer offered', async function (ctx) {
+        var w = ctx.world;
+        await startSolo(w, 'WARRIOR');
+        w.g('TILE_STATS.energy = BALANCE.energyCap');
+        for (var i = 0; i < 600; i++) {
+            var r = w.g('rollOneReward()');
+            if (r.name === 'Meditasyon' || r.name === 'Odaklanma' || r.name === 'Derin Odaklanma') throw new Error('offered ' + r.name);
+        }
+        // above it (from gear): nothing is taken away
+        w.g('TILE_STATS.energy = 50');
+        w.g('applyReward')(w.g('REWARD_POOL').find(function (x) { return x.name === 'Gladyatör'; }));
+        expect(w.g('TILE_STATS.energy')).toBe(50);
+    });
+});
+
 describe('Speed bonus', { isolate: 'each' }, function () {
     it('x2 at the start of the turn, decays linearly to x1 over 8s', async function (ctx) {
         var w = ctx.world;
@@ -532,9 +652,12 @@ describe('Rewards & gold', { isolate: 'each' }, function () {
         var pool = w.g('REWARD_POOL');
         expect(pool.length).toBeGreaterThan(20);
         pool.forEach(function (r) {
-            w.g('rebuildTileStats(); pickedRewards = []');
-            w.g('applyReward')(r);
-            var diff = w.g('pickedRewards[0].diff');
+            // as written, before softGain (which only trims past a doubled stat)
+            w.g('rebuildTileStats()');
+            var before = w.g('Object.assign({ maxHP: maxPlayerHP }, TILE_STATS)'), diff = {};
+            r.fn();
+            var after = w.g('Object.assign({ maxHP: maxPlayerHP }, TILE_STATS)');
+            Object.keys(after).forEach(function (k) { if (after[k] !== before[k]) diff[k] = after[k] - before[k]; });
             expect(diff, r.name + ' ("' + r.desc + '")').toEqual(parseDesc(r.desc));
         });
     });
@@ -633,7 +756,9 @@ describe('Golden master (seeded solo run)', { isolate: 'each', world: { seed: 20
     // (v1.56: a chain resolves once the tiles have landed - its refill
     // draws from the RNG later, interleaved differently with other timers)
     // (v1.57: the R1 balance pass - tougher, softer-hitting enemies, see docs/BALANCE-R0.md)
-    var EXPECTED = '25/bb637458/7:46:-31:100';
+    // (v1.65: a quarter of the armor reaches the next floor; with the old
+    // BALANCE numbers the run is still 25/bb637458/7:46:-31:100 to the byte)
+    var EXPECTED = '25/db7dc2a5/7:45:-31:100';
 
     it('40 scripted player moves produce the recorded fingerprint', async function (ctx) {
         var w = ctx.world, trace = [];

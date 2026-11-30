@@ -265,6 +265,9 @@ button:focus-visible, [role="button"]:focus-visible, input:focus-visible, a:focu
 .reward-card .reward-ribbon { color: #12141c; background: var(--tier); }
 .reward-card b, .reward-card small { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
 .reward-card small { color: #fff; opacity: 1; }
+.reward-effects strong { color: #ffe9a8; }
+.reward-effects .bad, .reward-effects .bad strong { color: #ffc9c2; }
+.reward-effects .ui-icon { color: inherit; }
 .reward-card.rarity-epic { box-shadow: 0 0 0 1px #07080f, 0 0 12px rgba(190, 95, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 .reward-card.rarity-legendary { border-width: 3px; box-shadow: 0 0 0 1px #07080f, 0 0 20px 2px rgba(255, 180, 30, 0.75), inset 0 0 18px rgba(255, 205, 80, 0.45); }
 .char-card, .char-opt { background: var(--plate); border-color: #454b66; }

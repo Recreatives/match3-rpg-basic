@@ -9,19 +9,16 @@
      floor after floor, with the rewards piling up - which is where runs
      used to become endless. Open /tests/balance-run.html. Params:
        classes=WARRIOR,MAGE   runs=2   max=40 (last floor)   seed=1
-       herolvl=10   the character's level for the whole run (no gear)
+       herolvl=10   the character's level for the whole run
+       gear=blue    every slot filled with items of this rarity, of the
+                    hero's level (default: no gear)
        picks=best | random    'best' prefers shield, energy and ult
+       give=2       rewards per floor whatever the HP left (+1 after a
+                    boss); default: the game's own rule
        think=2500   ms before each tile move (the speed bonus)
-       pre=JS       run in the game first, e.g. pre=BALANCE.enemyHpPerLevel=30
-       rules=JSON   ideas tried HERE only, the game is untouched:
-         carry     share of the armor kept between floors (1 = all)
-         armorCap  armor limit, x max HP (0 = none)
-         picks     rewards per floor, whatever the HP left (+1 after a boss)
-         energyCap most ult charge (%) a plain match of 3 can give
-         soft      diminishing returns: what a stat gains over the run counts
-                   in full up to its starting value, then shrinks (0.5 =
-                   twice the gain is worth 1.4x: a power curve)
-         hpPow, dmgPow   enemies' HP / damage x this per floor above 'from'
+       pre=JS       run in the game first. The rules are in BALANCE; the
+                    ones before v1.65:
+                    pre=Object.assign(BALANCE,{armorCarry:1,armorCap:1e6,energyCap:1e3,gainPower:1,lateGrowth:1})
      window.__RUNS__ holds the results. -->
 <style>
   body { margin: 0; background: #10161d; color: #e8eef4; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; padding: 12px 16px; }
@@ -41,33 +38,14 @@
     const P = new URLSearchParams(location.search);
     const classes = (P.get('classes') || 'WARRIOR,PALADIN,ROGUE,MAGE').split(',');
     const runs = +(P.get('runs') || 2), maxFloor = +(P.get('max') || 40), heroLvl = +(P.get('herolvl') || 10);
-    const think = +(P.get('think') || 2500), smart = (P.get('picks') || 'best') === 'best', R = JSON.parse(P.get('rules') || '{}');
+    const think = +(P.get('think') || 2500), smart = (P.get('picks') || 'best') === 'best', give = +(P.get('give') || 0), gear = P.get('gear') || '';
     const MAX_TURNS = 150; // a longer fight is a stalemate: nobody can die
     const status = document.getElementById('status'), table = document.getElementById('table');
     const world = await createWorld({ seed: +(P.get('seed') || 1), pixi: false });
     world.win.PFX_NO_PRELOAD = true;
+    window.__WORLD__ = world; // to look at a fight that got stuck
     world.g('awardLootDrop = async function () {}; adjustWallet = async function () { return null; }; runRecordFloor = function () {}; claimDailyQuest = function () {}; unlockAchievement = function () {}');
     if (P.get('pre')) world.g(P.get('pre'));
-    world.win.__R = R;
-    // the ideas being tried, hooked around the game's own functions
-    world.g(`(function () {
-        const R = window.__R;
-        if (R.hpPow || R.dmgPow) {
-            const from = R.from || 1, enemy = getEnemyStatsForLevel;
-            getEnemyStatsForLevel = function (lvl, boss) {
-                const s = enemy(lvl, boss), k = Math.pow(R.dmgPow || 1, Math.max(0, lvl - from));
-                Object.keys(s).forEach(x => { s[x] = Math.round(s[x] * k); });
-                return s;
-            };
-        }
-        const ui = updateUI;
-        updateUI = function () {
-            if (R.armorCap) playerArmor = Math.min(playerArmor, Math.round(maxPlayerHP * R.armorCap));
-            if (R.energyCap) TILE_STATS.energy = Math.min(TILE_STATS.energy, R.energyCap);
-            return ui.apply(this, arguments);
-        };
-    })()`);
-
     // how much the bot wants a reward: what it does to the stats, weighted
     const WANT = { shield: 3, energy: 3, ult_dmg: 0.25, heart: 1.5, sword: 1.8, lifeSteal: 2, skull_dmg: 0.1, skull_self_dmg: -0.1 };
     world.win.__want = WANT;
@@ -75,33 +53,17 @@
         const offer = [rollOneReward(), rollOneReward(), rollOneReward()];
         if (!smart) return applyReward(offer[0]);
         const value = r => {
-            const keep = Object.assign({}, TILE_STATS), hp = [playerHP, maxPlayerHP];
-            r.fn();
-            let v = (maxPlayerHP - hp[1]) * 0.12;
-            Object.keys(window.__want).forEach(k => { v += (TILE_STATS[k] - keep[k]) * window.__want[k]; });
-            Object.assign(TILE_STATS, keep);
-            playerHP = hp[0]; maxPlayerHP = hp[1];
+            let v = 0;
+            rewardEffects(r).forEach(e => { v += (e.to - e.from) * (e.key === 'maxHP' ? 0.12 : window.__want[e.key] || 0); });
             return v;
         };
         applyReward(offer.map(r => [value(r), r]).sort((a, b) => b[0] - a[0])[0][1]);
     }`);
 
-    // diminishing returns: raw gains are remembered, the stat is redrawn from them
-    world.g(`window.__soft = function (start) {
-        const R = window.__R;
-        if (start) { window.__base = Object.assign({}, TILE_STATS); window.__raw = Object.assign({}, TILE_STATS); window.__shown = Object.assign({}, TILE_STATS); return; }
-        if (!R.soft) return;
-        ['sword', 'shield', 'heart', 'energy', 'ult_dmg', 'skull_dmg', 'skull_self_dmg'].forEach(k => {
-            window.__raw[k] += TILE_STATS[k] - window.__shown[k];
-            const b = Math.max(1, window.__base[k]), gain = (window.__raw[k] - b) / b;
-            TILE_STATS[k] = window.__shown[k] = gain <= 1 ? window.__raw[k] : Math.round(b * (1 + Math.pow(gain, R.soft)));
-        });
-    }`);
-
     async function fight() {
         for (let turns = 0, guard = 0; guard < 3000; guard++) {
             if (world.g('currentState !== STATE.PLAYING')) return { turns };
-            if (turns >= MAX_TURNS) return { turns, stuck: true };
+            if (turns >= MAX_TURNS) return { turns, stuck: true, why: 'tur siniri' };
             if (world.g('!isPlayerTurn || isProcessing')) { await world.tick(500); continue; }
             turns++;
             if (world.g('ultCharge >= 100')) { world.g('useUltimate()'); await world.settle(30000); continue; }
@@ -114,32 +76,33 @@
             world.g('handleInputStart')(tiles[m.target]);
             await world.settle(30000);
         }
-        return { turns: MAX_TURNS, stuck: true };
+        return { turns: MAX_TURNS, stuck: true, why: world.g('JSON.stringify({ isPlayerTurn: isPlayerTurn, isProcessing: isProcessing, enemyHP: enemyHP, playerHP: playerHP, best: findBestMove(), moves: boardHasValidMove(tiles, 8), empty: tiles.filter(function (x) { return !x.dataset.type; }).length })') };
     }
 
     async function run(cls, n) {
         world.g('Math.random = (function () { let s = ' + (n * 104729 + 17) + '; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })()');
         world.g('if (typeof activeCharacter !== "undefined" && activeCharacter) activeCharacter.level = ' + heroLvl);
+        world.g('currentOwnedItems = ' + (gear ? `EQUIP_SLOTS.map(function (slot, i) {
+            var it = generateItem(slot.replace(/[12]$/, ''), ${JSON.stringify(gear)}, { level: ${heroLvl}, cls: ${JSON.stringify(cls.toLowerCase())} });
+            return it && Object.assign(it, { id: 'g' + i, equipped_slot: slot, character_id: activeCharacter ? activeCharacter.id : undefined });
+        }).filter(Boolean)` : '[]'));
         await startSolo(world, cls, { level: 1 });
-        world.g('__soft(true)');
         const log = [];
         let picks = 0, end = 'limit';
         for (let floor = 1; floor <= maxFloor; floor++) {
             if (floor > 1) {
-                world.g('playerHP = Math.min(maxPlayerHP, playerHP + Math.ceil((maxPlayerHP - playerHP) * LEVEL_CLEAR_HEAL_PERCENT)); level = ' + floor);
-                if (R.carry !== undefined) world.g('playerArmor = Math.floor(playerArmor * ' + R.carry + ')');
+                world.g('restBeforeNextFloor(); level = ' + floor);
                 world.g('startLevel()');
             }
-            if (R.hpPow) world.g('maxEnemyHP = enemyHP = Math.round(maxEnemyHP * ' + Math.pow(R.hpPow, Math.max(0, floor - (R.from || 1))) + ')');
             const f = await fight();
             await world.tick(3000); // winLevel / gameOver
             const won = world.g('enemyHP <= 0 && playerHP > 0');
-            log.push(Object.assign({ floor, won, turns: f.turns, hp: world.g('Math.max(0, playerHP) / maxPlayerHP'), armor: world.g('playerArmor'), maxHP: world.g('maxPlayerHP') }, world.g('Object.assign({}, TILE_STATS)')));
+            log.push(Object.assign({ floor, won, turns: f.turns, why: f.why, hp: world.g('Math.max(0, playerHP) / maxPlayerHP'), armor: world.g('playerArmor'), maxHP: world.g('maxPlayerHP') }, world.g('Object.assign({}, TILE_STATS)')));
             if (!won) { end = f.stuck ? 'kilit' : 'öldü'; break; }
-            const give = R.picks ? R.picks + (floor % 5 === 0 ? 1 : 0) : world.g('rewardPicksLeft');
-            log[log.length - 1].picks = give;
-            picks += give;
-            for (let i = 0; i < give; i++) { world.g('__pick(' + smart + ')'); world.g('__soft()'); }
+            const n5 = give ? give + (floor % 5 === 0 ? 1 : 0) : world.g('rewardPicksLeft');
+            log[log.length - 1].picks = n5;
+            picks += n5;
+            for (let i = 0; i < n5; i++) world.g('__pick(' + smart + ')');
             status.textContent = cls + ' · koşu ' + (n + 1) + ' · kat ' + floor + ' · ' + Math.round((performance.now() - t0) / 1000) + ' sn';
         }
         return { cls, end, floor: log.filter(x => x.won).length, picks, log };
@@ -161,7 +124,7 @@
         + classes.map(c => c + ' ' + out.filter(r => r.cls === c).map(r => r.floor).join('/')).join(' · ') + '\n'
         + [1, 5, 10, 15, 20, 30, 40, 50, 60].filter(f => f <= maxFloor).map(at).join('\n');
     document.getElementById('summary').textContent = summary;
-    status.textContent = 'Bitti: ' + Math.round((performance.now() - t0) / 1000) + ' sn · ' + JSON.stringify(R) + ' ' + (P.get('pre') || '');
+    status.textContent = 'Bitti: ' + Math.round((performance.now() - t0) / 1000) + ' sn · ' + (gear || 'ekipmansız') + ' · Sv. ' + heroLvl + ' ' + (P.get('pre') || '');
     window.__RUNS__ = { out, summary };
 })().catch(e => { document.getElementById('status').textContent = 'HATA: ' + (e && e.stack || e); window.__RUNS__ = { error: String(e && e.stack || e) }; });
 </script>

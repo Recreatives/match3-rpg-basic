@@ -381,16 +381,14 @@ async function coopCheckPresence() {
 // --- ENEMY CONFIG (scales exactly like single-player, plus a co-op tax) -----
 
 function coopComputeEnemyStats(level, isBoss) {
-    let stats = getEnemyStatsForLevel(level, isBoss);
+    let stats = getEnemyStatsForLevel(level, isBoss, true);
     Object.keys(stats).forEach(k => stats[k] = Math.round(stats[k] * COOP_DIFFICULTY_MULT));
     return stats;
 }
 
 function coopComputeEnemyMaxHP(level, isBoss) {
     // the same curve as solo (game.js BALANCE), then the co-op tax
-    let base = BALANCE.enemyHpBase + (level - 1) * BALANCE.enemyHpPerLevel;
-    if (isBoss) base *= BALANCE.bossHpMult;
-    return Math.round(base * COOP_DIFFICULTY_MULT);
+    return Math.round(enemyMaxHpForLevel(level, isBoss, true) * COOP_DIFFICULTY_MULT);
 }
 
 // Host-only: packages up everything the guest needs to render a level
@@ -441,6 +439,7 @@ function coopApplyLevelClearHeal() {
         coopMyHP = Math.min(coopMyHP + healed, COOP_MAX_HP);
         coopLog(wasDown ? tf('Ayağa kalktın: +{val} HP', { val: healed }) : tf('Dinlenme: +{val} HP', { val: healed }));
     }
+    coopMyArmor = Math.floor(coopMyArmor * BALANCE.armorCarry); // it wears down between floors, as in solo
     coopSyncSelfState();
 }
 
@@ -620,11 +619,12 @@ function coopShowRewardPick() {
     container.innerHTML = '';
 
     for (let i = 0; i < 3; i++) {
-        let reward = rollOneReward();
-        let btn = rewardCard(reward, i); // game.js: the same card as solo
+        let reward = rollOneReward(true); // true: max HP is fixed in co-op
+        let btn = rewardCard(reward, i, true); // game.js: the same card as solo
         btn.onclick = () => {
-            applyReward(reward);
-            coopLog(tf('Güç seçildi: {name} ({desc}) - sadece bu run için.', { name: t(reward.name), desc: t(reward.desc) }));
+            let does = rewardEffects(reward, true).map(e => `${t(e.label)} ${e.from} → ${e.to}`).join(', ');
+            applyReward(reward, true);
+            coopLog(tf('Güç seçildi: {name} ({desc}) - sadece bu run için.', { name: t(reward.name), desc: does }));
             if (typeof cgAnimateModal === 'function') cgAnimateModal(modal, false); else modal.style.display = 'none';
         };
         container.appendChild(btn);
@@ -664,7 +664,9 @@ function coopApplyIncomingDamage(amount, drainUlt) {
     if (afterDefense === null) {
         showFloatingText("DODGE!", document.getElementById('coop-my-hp-bar'), "#2ecc71");
         coopLog(t('Saldırıyı savuşturdun!'));
-        coopUpdateUI();
+        // nothing changed, but the host is waiting for this answer to end the
+        // turn (coopPendingResolution): without it a guest's dodge froze the run
+        coopSyncSelfState();
         return;
     }
     amount = afterDefense;
@@ -1044,7 +1046,7 @@ function makeCoopCombatContext() {
         // Added for UNIQUE_PASSIVES (items.js) - see game.js's copy for why.
         getSelfHP() { return coopMyHP; },
         getMaxHP() { return COOP_MAX_HP; },
-        addArmor(amount) { coopMyArmor += amount; coopSyncSelfState(); },
+        addArmor(amount) { coopMyArmor = cappedArmor(coopMyArmor, amount, COOP_MAX_HP); coopSyncSelfState(); },
         addEnergy(amount) { coopUltCharge = Math.min(coopUltCharge + amount, 100); },
         grantExtraTurn() { coopExtraTurnTriggered = true; },
         // status.js - the enemy's statuses live with the host
@@ -1251,7 +1253,7 @@ function coopApplyGroupEffect(group, shape, isInitial) {
         if (passiveCtx) triggerPassiveHook('heart', passiveCtx, { amount: heal });
         coopSyncSelfState();
     } else if (group.type === 'shield') {
-        let gain = Math.floor(TILE_STATS.shield * multiplier);
+        let gain = cappedArmor(coopMyArmor, Math.floor(TILE_STATS.shield * multiplier), COOP_MAX_HP) - coopMyArmor;
         coopMyArmor += gain;
         coopMyTurnStats.armor += gain;
         coopPlayHit('me', 'shield');
@@ -1259,7 +1261,7 @@ function coopApplyGroupEffect(group, shape, isInitial) {
         if (passiveCtx) triggerPassiveHook('shield', passiveCtx, { amount: gain });
         coopSyncSelfState();
     } else if (group.type === 'energy') {
-        let gain = Math.floor(TILE_STATS.energy * multiplier);
+        let gain = Math.floor(Math.min(TILE_STATS.energy, BALANCE.energyCap) * multiplier);
         coopUltCharge = Math.min(coopUltCharge + gain, 100);
         coopMyTurnStats.ultGain += gain;
         coopPlayHit('me', 'energy');
@@ -1308,6 +1310,9 @@ function coopLogTurnSummary() {
 function coopEndOwnTurn() {
     if (coopMatchOver) return;
 
+    // knocked out by my own move (skull recoil): no extra turn, or the turn
+    // stays with someone who was just told to wait for their teammate
+    if (coopMyDown) coopExtraTurnTriggered = false;
     if (coopExtraTurnTriggered) {
         coopExtraTurnTriggered = false;
         coopLog(t('>> Ekstra tur!'));

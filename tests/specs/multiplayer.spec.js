@@ -219,6 +219,61 @@ describe('Co-op (two live clients)', { world: false }, function () {
         expect(H.g('coopEnemyMaxHP')).toBe(Math.round(H.g('BALANCE.enemyHpBase') * 1.5)); // solo's floor-1 HP + the co-op tax
     });
 
+    it("a guest's dodge doesn't freeze the run: the turn still comes round (found by tests/balance-coop.html)", async function () {
+        G.g('selectedClass = Object.assign({}, selectedClass, { dodgeChance: 1 })');
+        for (var round = 0; round < 4; round++) {
+            var me = H.g('coopMyTurn') ? H : G, hp = G.g('coopMyHP');
+            expect(me.g('coopMyTurn'), 'round ' + round + ': someone is to move').toBe(true);
+            var b = noMatchBoard(); b[0] = b[1] = 'shield'; b[3] = 'shield'; b[2] = 'heart';
+            setSharedBoard([H, G], b, 'coopTiles');
+            scriptRandom(me, CALM_REFILL);
+            tap(me, 'coopHandleTap', 'coopTiles', 2); tap(me, 'coopHandleTap', 'coopTiles', 3);
+            await settleAll([H, G], bus);
+            expect(G.g('coopMyHP'), 'dodged').toBe(hp);
+            expect(H.g('coopPendingResolution'), 'round ' + round).toBe(null);
+            expect(H.g('coopMyTurn') !== G.g('coopMyTurn'), 'round ' + round + ': exactly one moves next').toBe(true);
+        }
+        expect(G.$('coop-log').textContent).toContain('savuşturdun');
+    });
+
+    it('knocking yourself out with an extra-turn move ends your turn; your teammate plays and revives you', async function () {
+        var me = H.g('coopMyTurn') ? H : G, other = me === H ? G : H;
+        me.g('coopMyHP = 5; coopMyArmor = 0; coopSyncSelfState()');
+        await settleAll([H, G], bus);
+        // a line of four skulls: big recoil AND an extra turn
+        var b = noMatchBoard(); b[0] = b[1] = b[3] = 'skull'; b[2] = 'heart'; b[10] = 'skull';
+        setSharedBoard([H, G], b, 'coopTiles');
+        scriptRandom(me, CALM_REFILL);
+        tap(me, 'coopHandleTap', 'coopTiles', 2); tap(me, 'coopHandleTap', 'coopTiles', 10);
+        await settleAll([H, G], bus);
+        expect(me.$('coop-log').textContent).toContain('Bayıldın');
+        expect(me.g('coopMyTurn')).toBe(false);
+        expect(other.g('coopMyTurn')).toBe(true);
+        expect(me.g('coopMyDown')).toBe(true);
+        b = noMatchBoard(); b[0] = b[1] = b[3] = 'shield'; b[2] = 'heart';
+        setSharedBoard([H, G], b, 'coopTiles');
+        scriptRandom(other, CALM_REFILL);
+        tap(other, 'coopHandleTap', 'coopTiles', 2); tap(other, 'coopHandleTap', 'coopTiles', 3);
+        await settleAll([H, G], bus);
+        expect(me.g('coopMyDown'), 'revived').toBe(false);
+        expect(me.g('coopMyTurn')).toBe(true);
+        expect(me.g('coopMyHP')).toBeGreaterThan(0);
+    });
+
+    it('co-op: armor has the same cap and wears down between floors; HP rewards show only what they do', async function () {
+        var B = G.g('BALANCE'), cap = Math.round(G.g('COOP_MAX_HP') * B.armorCap);
+        G.g('makeCoopCombatContext().addArmor(999)');
+        expect(G.g('coopMyArmor')).toBe(cap);
+        G.g('coopApplyLevelClearHeal()');
+        await settleAll([H, G], bus);
+        expect(G.g('coopMyArmor')).toBe(Math.floor(cap * B.armorCarry));
+        expect(H.g('coopAllyArmor'), 'the other side sees it').toBe(G.g('coopMyArmor'));
+        var r = G.g('REWARD_POOL').find(function (x) { return x.name === 'Taş Deri'; }), hp = G.g('maxPlayerHP');
+        expect(G.g('rewardEffects')(r, true).map(function (e) { return e.key; })).toEqual(['shield']);
+        G.g('applyReward')(r, true);
+        expect(G.g('maxPlayerHP')).toBe(hp);
+    });
+
     it('both see the same opening board, and it has a valid move', function () {
         expect(boardTypes(G, 'coopTiles')).toEqual(boardTypes(H, 'coopTiles'));
         expect(boardTypes(H, 'coopTiles').indexOf('')).toBe(-1);

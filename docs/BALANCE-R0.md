@@ -104,7 +104,7 @@ Co-op düşman canı da artık aynı formülü kullanıyor (+ co-op çarpanı ×
 
 ---
 
-# Uzun koşular (2026-11-30): ölçüm ve öneri, henüz uygulanmadı
+# Uzun koşular (2026-11-30): ölçüm ve denemeler (Paket B v1.65'te uygulandı, aşağıda)
 
 Sorun (kullanıcıdan): ödüller biriktikçe kalkan, enerji ve ulti çok güçleniyor, koşu hiç bitmiyor.
 
@@ -137,7 +137,48 @@ Bugünkü sistem (Sv. 10, 8 koşu, en fazla 40 kat): 7/8 sınıra ulaştı. Sv. 
 
 Azalan getiri formülü (`b` = koşu başındaki değer, `g` = kazanılan / `b`): `g ≤ 1` ise tam; sonrası `b × (1 + g^0,6)`. Kartta gerçek etki ("12 → 14") gösterilmeli.
 
-## Uygulamadan önce
-- Uygulanacak kurallarla daha çok koşu, bütün sınıflar, ekipmanlı kahraman.
-- Co-op aynı kurallarla ölçülmeli (kendi zırh, enerji ve düşman kodu var). PvP zırhı ayrı.
-- Erken ölümler (3-8. kat) ayrıca incelenmeli: bunlar yeni kurallardan değil, bugün de var.
+---
+
+# Paket B (v1.65, 2026-11-30): uygulandı
+
+Kullanıcının seçimi: kusursuz, çaresiz ve mucize zaferlerin ödülleri kalsın. Bütün sayılar `game.js` içindeki `BALANCE` nesnesinde. **PvP'ye dokunulmadı.**
+
+| Kural | Sayı |
+|---|---|
+| Sonraki kata geçen zırh | %25 (`armorCarry`) |
+| En fazla zırh | maks. canın %75'i (`armorCap`) |
+| Çarpansız üçlü enerji eşleşmesi | en fazla %30 ult (`energyCap`) |
+| Ödüller | stat, koşu başındaki değerin 2 katına kadar tam; sonrası üs 0,6 (`gainPower`). Her ödül en az +1 verir. Can çalma ve maks. can etkilenmez |
+| 10. kattan sonra düşman canı ve gücü | kat başına ×1,05 (`lateGrowth`), co-op'ta ×1,02 (`lateGrowthCoop`) |
+
+Ödül kartı gerçek etkiyi gösterir ("24 → 25"). Enerji sınıra gelince yalnızca enerji veren ödüller çıkmaz.
+
+## Solo (10 sınıf × 3 koşu, en fazla 60 kat)
+
+| Kahraman | Ortanca kat | En uzak | 60 katı geçen |
+|---|---|---|---|
+| Eski kurallar, Sv. 10, ekipmansız | 60 | 60 | 17/30 |
+| Sv. 10, ekipmansız | 26 | 44 | 0/30 |
+| Sv. 40, ekipmansız | 37 | 50 | 0/30 |
+| Sv. 40, tam Nadir ekipman | 49 | 58 | 0/30 |
+| Sv. 50, tam Efsanevi ekipman | 49 | 59 | 0/30 |
+
+Bu 120 yeni kural koşusunun 4'ü aşağıdaki kilitlenme hatası ya da tur sınırı yüzünden yarıda kaldı (düzeltmeden önce ölçüldü).
+Tam ekipmanlı kahraman için ilk ~20 kat hâlâ kolay: Sv. 40 Nadir ekipmanla 2-3 tur, can %95'in üstünde.
+
+## Co-op (5 çift × 3 koşu)
+
+| Çift | Eski | ×1,05 | ×1,03 | **×1,02** | ×1,01 |
+|---|---|---|---|---|---|
+| Sv. 10, ekipmansız: ortanca | 25 | 17 | 19 | **17** | 18 |
+| Sv. 40, Nadir ekipman: ortanca | 60 (11/15 sınırda) | 26 | 30 | **38** | 43 |
+
+## Simülatörlerin bulduğu hatalar (v1.65'te düzeltildi)
+1. **Solo:** Düşmanın hamlesi geçersiz kalırsa sıra hiç bitmiyordu. Tahta durulmadan ulti kullanınca olabiliyordu.
+2. **Co-op:** Konuk düşman saldırısını savuşturunca ev sahibi sonsuza kadar bekliyordu.
+3. **Co-op:** Kafatasıyla kendini bayıltan oyuncu ekstra tur kazanırsa sıra baygın oyuncuda kalıyordu.
+
+## Açık konular
+- Co-op'ta maks. can sabit 100: ödüllerin can kısmı işe yaramıyor (kartta artık gösterilmiyor).
+- Bazı solo koşular 3-9. katta bitiyor (eski kurallarda da vardı).
+- Tam ekipmanlı kahramanın ilk 20 katı.
