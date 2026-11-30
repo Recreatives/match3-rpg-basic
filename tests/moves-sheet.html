@@ -12,7 +12,12 @@
        mon=boss        a monster's moves instead (normal swift armored drain boss)
        at=300,520,760,1050   ms after the move starts (the blow lands at 480)
        vw=1400 vh=900  the game's window   cols=1   zoom=1
+       wrap=3          pictures per row (default: all in one)
        ids=1           only list the move ids
+       act=hit1,hit2,hit3,death,enter,victory,idle,tired,look,ready,twirl,interrupt
+                       the body's own animations instead of moves (hits are
+                       on the foe; enter, death and hits take mon=...)
+       fx=0            without effects, to see the bodies
      window.DONE is set at the end. -->
 <style>
   body { margin: 0; background: #0c0e16; color: #fff; font: 12px system-ui; }
@@ -26,12 +31,14 @@
 (async function () {
     const P = new URLSearchParams(location.search), cls = P.get('cls') || 'MAGE', mon = P.get('mon');
     const at = (P.get('at') || '300,520,760,1050').split(',').map(Number), only = (P.get('only') || '').split(',').filter(Boolean);
+    const wrap = +(P.get('wrap') || at.length); // pictures per row
     const out = document.getElementById('out');
     out.style.gridTemplateColumns = 'repeat(' + (P.get('cols') || 1) + ',1fr)';
     const world = window.world = await createWorld({ scenery: true, viewport: { width: +(P.get('vw') || 1400), height: +(P.get('vh') || 900) } });
     const w = world.win, g = e => world.g(e);
     w.PFX_NO_PRELOAD = false;
     g("cgQualitySource = 'manual'; cgLowGraphics = false; cgApplyLowGraphicsState()");
+    if (P.get('fx') === '0') w.PFX_NO_PRELOAD = true;
     g('selectedClass = CLASSES[' + JSON.stringify(cls) + ']; rebuildTileStats(); resetGame(); ' + (mon === 'boss' ? 'level = 5; ' : '') + 'refreshMyAvatar && refreshMyAvatar(true); startLevel()');
     // our own clock: frames 16 ms apart, however slow the page is
     let clock = w.performance.now();
@@ -45,7 +52,8 @@
     w.performance.now = () => clock;
     const ticker = g('cgShared.ticker');
     ticker.stop();
-    const run = async ms => { for (let t = 0; t < ms; t += 16) { clock += 16; ticker.update(clock); if (t % 160 === 0) await yieldNow(); } };
+    let owed = 0; // what is left of a frame is carried over
+    const run = async ms => { owed += ms; for (let t = 0; owed >= 8; t += 16) { owed -= 16; clock += 16; ticker.update(clock); if (t % 160 === 0) await yieldNow(); } };
     await run(2500);
     const key = cls.toLowerCase(), lists = mon ? g('CG_MONSTER_MOVES')['monster_' + mon] : g('CG_MOVES')[key];
     let all = [].concat(...Object.values(lists));
@@ -53,19 +61,49 @@
     all = all.filter((m, i) => all.findIndex(o => o.id === m.id) === i && (!only.length || only.some(o => m.id.startsWith(o))));
     if (P.get('ids')) { out.textContent = all.map(m => m.id).join(' '); window.DONE = true; return; }
     const actor = mon ? foe : me, other = mon ? me : foe, src = me.arena.canvasEl;
+    const acts = {
+        hit1: () => foe.playHitReaction('sword', 0, 1), hit2: () => { foe.playHitReaction('skull', 0, 2); g('cgHitStop')(60); }, hit3: () => { foe.playHitReaction('skull', 0, 3); g('cgHitStop')(110); },
+        death: () => foe.playDeath(), enter: () => foe.playEntrance(), victory: () => me.playVictory(),
+        idle: () => {}, tired: () => { me.lowHp = true; },
+        interrupt: () => { me._perform(all[0]); me._after(300, () => me._perform(all[1])); },
+    };
+    if (P.get('act')) {
+        all.length = Math.max(2, all.length);
+        for (const name of P.get('act').split(',')) {
+            const cv = document.createElement('canvas'), c = cv.getContext('2d'), W = src.width, H = src.height;
+            cv.width = W * wrap; cv.height = H * Math.ceil(at.length / wrap);
+            if (acts[name]) await acts[name]();
+            else me.motion.habit = { f: g('CG_HABITS')[name], at: clock, ms: 1900 };
+            await yieldNow();
+            let t = 0;
+            for (let i = 0; i < at.length; i++) {
+                await run(at[i] - t); t = at[i];
+                me.arena.render();
+                c.fillStyle = '#23273a'; c.fillRect((i % wrap) * W, Math.floor(i / wrap) * H, W - 4, H - 4);
+                c.drawImage(src, (i % wrap) * W, Math.floor(i / wrap) * H);
+            }
+            c.fillStyle = '#fff'; c.font = Math.round(H / 11) + 'px system-ui'; c.fillText(name + ' ' + (mon || ''), 8, H / 9);
+            out.appendChild(cv);
+            await run(3200);
+            me.lowHp = false;
+            if (foe.dead) { await foe.setMonster(mon || 'normal', 1); await run(2500); }
+        }
+        window.DONE = { acts: P.get('act') };
+        return;
+    }
     for (const m of all) {
         const cv = document.createElement('canvas'), c = cv.getContext('2d'), W = src.width, H = src.height;
         const bg = src.parentElement.querySelector('canvas.scenery, .scenery canvas');
-        cv.width = W * at.length; cv.height = H;
+        cv.width = W * wrap; cv.height = H * Math.ceil(at.length / wrap);
         actor._perform(m);
         let t = 0, hit = false;
         for (let i = 0; i < at.length; i++) {
             if (!hit && at[i] > 480) { await run(480 - t); t = 480; hit = true; if (m.kind !== 'self') other.playHit('skull', 0); }
             await run(at[i] - t); t = at[i];
             me.arena.render();
-            c.fillStyle = '#23273a'; c.fillRect(i * W, 0, W - 4, H);
-            if (bg) c.drawImage(bg, i * W, 0, W, H);
-            c.drawImage(src, i * W, 0);
+            c.fillStyle = '#23273a'; c.fillRect((i % wrap) * W, Math.floor(i / wrap) * H, W - 4, H - 4);
+            if (bg) c.drawImage(bg, (i % wrap) * W, Math.floor(i / wrap) * H, W, H);
+            c.drawImage(src, (i % wrap) * W, Math.floor(i / wrap) * H);
         }
         c.fillStyle = '#fff'; c.font = Math.round(H / 11) + 'px system-ui'; c.fillText(m.id, 8, H / 9);
         out.appendChild(cv);

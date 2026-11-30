@@ -224,12 +224,14 @@ class CombatArena {
         this._tween(ms, onT, () => { if (obj.parent) obj.parent.removeChild(obj); obj.destroy({ children: true }); });
     }
 
-    shake(mag, ms) {
+    // dir (1 right, -1 left): a shove that way that swings back, instead
+    // of a plain rattle
+    shake(mag, ms, dir) {
         if (!cgEffectsEnabled()) return;
         this.shakeMag = Math.max(this.shakeMag, mag);
         this._tween(ms || 300, t => {
-            const m = this.shakeMag * (1 - t);
-            this.root.x = this.zoomOffset().x + (cgRand() * 2 - 1) * m;
+            const m = this.shakeMag * (1 - t) * (dir ? 0.35 : 1), push = dir ? dir * mag * 1.3 * Math.cos(t * 15) * Math.pow(1 - t, 2.5) : 0;
+            this.root.x = this.zoomOffset().x + push + (cgRand() * 2 - 1) * m;
             this.root.y = this.zoomOffset().y + (cgRand() * 2 - 1) * m * 0.6;
         }, () => { this.shakeMag = 0; const o = this.zoomOffset(); this.root.x = o.x; this.root.y = o.y; });
     }

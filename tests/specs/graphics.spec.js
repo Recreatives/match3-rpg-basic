@@ -289,7 +289,7 @@ describe('Combat scene (G3)', { isolate: 'each' }, function () {
             var stage = w.g("cgGetStage('enemy-sprite')");
             await awaitInWorld(w, stage.setPortrait(w.g('MONSTER_SPRITES.normal')));
             w.g("enemyHP = 0; checkWinCondition()");
-            await pumpFrames(w, 800);
+            await pumpFrames(w, 1500);
             expect(stage.dead).toBe(true);
             expect(stage.portraitSprite.alpha).toBe(0);
             await awaitInWorld(w, stage.setPortrait(w.g('MONSTER_SPRITES.armored')));

@@ -149,6 +149,12 @@ const AV_IDLE = {
     alchemist: { bob: 2.2, hz: 1.1, sway: 0.04, torso: 0.02, head: 0.03 },
 };
 
+// How far a weapon held at rest is turned from pointing straight up (degrees).
+function avWeaponAngle(P, style) {
+    const ANG = { sword: 18, saber: 16, axe: 6, mace: 12, flail: 10, hammer: 8, spear: 30, dagger: 55, staff: 2, scythe: -6, wand: 40 };
+    return P.stance && P.stance.wAng !== undefined ? P.stance.wAng + (style === 'wand' ? 30 : 0) : (ANG[style] === undefined ? 20 : ANG[style]);
+}
+
 // Body builds on top of the class's body: lean / average / broad (shoulders,
 // waist, hips and limb thickness - the height and the rig stay the same).
 const AV_BUILDS = { lean: { sw: 0.86, ww: 0.8, hipw: 0.9, k: 0.9 }, average: { sw: 1, ww: 1, hipw: 1, k: 1 }, broad: { sw: 1.16, ww: 1.22, hipw: 1.1, k: 1.12 } };
@@ -812,9 +818,7 @@ const AV_PAINT = {
             return { held: S.rot(painter(S, Object.assign({}, it, { drawnTo: true }), A.hx, A.hy), 6, A.hx, A.hy), weaponR: string + arrow };
         }
         const A = avArm(P, 'R');
-        const ANG = { sword: 18, saber: 16, axe: 6, mace: 12, flail: 10, hammer: 8, spear: 30, dagger: 55, staff: 2, scythe: -6, wand: 40 };
-        const ang = P.stance && P.stance.wAng !== undefined ? P.stance.wAng + (it.style === 'wand' ? 30 : 0) : (ANG[it.style] === undefined ? 20 : ANG[it.style]);
-        return { weaponR: S.rot(painter(S, it, A.hx, A.hy), ang, A.hx, A.hy) };
+        return { weaponR: S.rot(painter(S, it, A.hx, A.hy), avWeaponAngle(P, it.style), A.hx, A.hy) };
     },
 
     offhand(S, it) {
@@ -1231,7 +1235,11 @@ function avPaint(spec) {
         if (sd === 'L' && !art.bones) s += S.flat(avLimbPath(A, 7.5 * k, 6.5 * k, 5.5 * k), '#000', 0.2);
         const cut = splitAt('E' + sd, [A.ax, A.ay], [A.ex, A.ey], [A.hx, A.hy], 6.2 * k * A.f);
         parts['arm' + sd] = cut.upper(s) + S.lit((L['shoulder' + sd] || '') + (art.shoulder ? art.shoulder(A, !!L['shoulder' + sd]) : ''));
-        parts['fore' + sd] = cut.lower(s) + hand + (sd === 'R' ? S.lit(L.weaponR) : '') + (sd === 'R' || !L.held ? fingers : '');
+        // the weapon and the fingers around it turn in the hand (a joint
+        // of its own: it lags and swings past the arm, motion.js)
+        const wrist = sd === 'R' && L.weaponR && W !== 'bow'; // (there it is the arrow on the string)
+        parts['fore' + sd] = cut.lower(s) + hand + (!wrist && (sd === 'R' || !L.held) ? fingers : '');
+        if (wrist) parts.wristR = S.lit(L.weaponR) + fingers;
         arms[sd] = A;
         // a shield or an orb covers the hand; a bow, blade or lantern is gripped
         if (sd === 'L' && L.held) parts.foreLf = S.lit(L.held) + (W === 'bow' || O === 'dagger' || O === 'lantern' ? fingers : '');
@@ -1241,6 +1249,7 @@ function avPaint(spec) {
         torso: [100, P.hipy + 2], head: [avN(P.neckX), P.neck],
         armL: [avN(arms.L.ax), avN(arms.L.ay)], armR: [avN(arms.R.ax), avN(arms.R.ay)],
         foreL: [avN(arms.L.ex), avN(arms.L.ey)], foreR: [avN(arms.R.ex), avN(arms.R.ey)],
+        wristR: [avN(arms.R.hx), avN(arms.R.hy)],
         cape: [avN(P.neckX - 4), P.sy - 6],
     };
     pivots.armLf = pivots.armL;
@@ -1252,7 +1261,7 @@ function avPaint(spec) {
     const defs = S.defs() + clips.join('');
     const wrap = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${B[0]} ${B[1]} ${B[2]} ${B[3]}" width="${B[2] * 2}" height="${B[3] * 2}"><defs>${defs}</defs>${body}</svg>`;
     // `back` is the cape (a joint of its own: it swings)
-    const order = ['back', 'legL', 'shinL', 'legR', 'shinR', 'armL', 'foreL', 'torso', 'head', 'foreLf', 'armR', 'foreR'];
+    const order = ['back', 'legL', 'shinL', 'legR', 'shinR', 'armL', 'foreL', 'torso', 'head', 'foreLf', 'armR', 'foreR', 'wristR'];
     const svgs = {};
     order.forEach(p => { if (parts[p]) svgs[p] = wrap(parts[p]); });
     const handA = arms[W === 'bow' ? 'L' : 'R'];
@@ -1264,6 +1273,10 @@ function avPaint(spec) {
         handL: [avN(arms.L.hx - arms.L.ex), avN(arms.L.hy - arms.L.ey)],
         handSide: W === 'bow' ? 'L' : 'R',
         handJoint: W === 'bow' ? 'foreL' : 'foreR',
+        // the resting weapon arm, degrees (0 forwards, 90 down, -90 up):
+        // upper arm, forearm, blade (motion.js cgArmRig)
+        armRest: W === 'bow' ? null : [[arms.R.ax, arms.R.ay, arms.R.ex, arms.R.ey], [arms.R.ex, arms.R.ey, arms.R.hx, arms.R.hy]]
+            .map(a => Math.atan2(a[3] - a[1], a[2] - a[0]) * 180 / Math.PI).concat(W ? avWeaponAngle(P, W) - 90 : 0),
         legs, box: AV_BOX, idle: AV_IDLE[spec.cls] || AV_IDLE.warrior,
         portrait: wrap('<ellipse cx="100" cy="240" rx="58" ry="8" fill="#000" fill-opacity=".4"/>' + order.map(p => parts[p] || '').join('')),
     };

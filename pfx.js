@@ -288,7 +288,8 @@ function pfxDeath(stage) {
     const name = PFX_DEATH[stage.charKey] || PFX_DEATH.hero;
     if (!pfxReady(name)) return;
     const p = stage.arena.bodyPoint(stage, 0);
-    stage.arena.after(250, () => pfxPlay(stage.arena, name, p.x, p.y, { scale: name === 'explosions-small-explosion' ? 0.6 : 1 }));
+    // as the body lands; the soul leaves while it is still falling
+    stage.arena.after(name === 'spawn-soul-rise' ? 620 : stage.charKey === 'monster_boss' ? 880 : 800, () => pfxPlay(stage.arena, name, p.x, p.y, { scale: name === 'explosions-small-explosion' ? 0.6 : 1 }));
 }
 
 // The boss lands at the end of its entrance (graphics.js playEntrance).

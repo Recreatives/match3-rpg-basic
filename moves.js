@@ -45,35 +45,45 @@ function cgBodyMotion(move, reach, i) {
     if ((move.kind || 'self') !== 'melee' || !reach) return t => (pose ? pose(t) : {});
     const E = CG_EASE, seg = E.seg;
     const a = move.approach || 'dash';
-    const arrive = Math.max(0.22, i - 0.1), leave = Math.min(0.8, i + 0.16), home = 0.95;
+    // it arrives as the swing does, so the run's speed goes into the blow
+    const go = i * 0.34, arrive = Math.max(0.22, i - 0.04), leave = Math.min(0.8, i + 0.17), home = 0.96;
+    const travel = t => {
+        const back = E.inOut(seg(t, leave, home));
+        if (a === 'blink') return t < 0.22 ? 0 : t < leave + 0.1 ? reach : 0;
+        // crouch away first, run through the hit, rock back off it
+        const crouch = (a === 'charge' ? 14 : 10) * E.bump(seg(t, 0, go * 1.5)), rock = 5 * E.bump(seg(t, i + 0.01, i + 0.14));
+        const g = seg(t, go, arrive);
+        const there = a === 'charge' ? g * g * g : a === 'leap' ? g * (1.5 - 0.5 * g) : E.inOut(g);
+        return (reach + (a === 'charge' ? 8 * E.bump(seg(t, arrive, arrive + 0.12)) : 0)) * there * (1 - back) - crouch - rock;
+    };
     return t => {
         const x = pose ? pose(t) : {};
-        const out = { dx: 0, dy: 0, rot: x.rot || 0, sx: x.sx || 1, sy: x.sy || 1, alpha: x.alpha, travel: 0, lift: 0, run: 0 };
-        const back = E.inOut(seg(t, leave, home));
+        const out = { dx: 0, dy: 0, rot: x.rot || 0, sx: x.sx || 1, sy: x.sy || 1, alpha: x.alpha, travel: travel(t), lift: 0, run: 0 };
         if (a === 'blink') {
             // vanish, reappear at the target, strike, vanish, back home
             const inGone = seg(t, 0.1, 0.2), inBack = seg(t, 0.24, 0.34), outGone = seg(t, leave, leave + 0.08), outBack = seg(t, leave + 0.12, home);
-            out.travel = t < 0.22 ? 0 : t < leave + 0.1 ? reach : 0;
             out.alpha = t < 0.22 ? 1 - 0.95 * inGone : t < leave ? 0.05 + 0.95 * inBack : t < leave + 0.1 ? 1 - 0.95 * outGone : 0.05 + 0.95 * outBack;
             out.lift = -6 * E.bump(seg(t, 0.2, 0.4));
-        } else if (a === 'leap') {
-            const go = E.out(seg(t, 0.1, arrive));
-            out.travel = reach * go * (1 - back) - 8 * E.bump(seg(t, 0, 0.14));
-            out.lift = -Math.min(70, reach * 0.4) * E.bump(seg(t, 0.1, arrive)) - 6 * E.bump(seg(t, leave, home));
-            const land = E.bump(seg(t, arrive, arrive + 0.1));
-            out.sx *= 1 + 0.12 * land; out.sy *= 1 - 0.12 * land;
-        } else if (a === 'charge') {
-            const g = seg(t, 0.12, arrive), go = g * g;
-            out.travel = (reach + 8 * E.bump(seg(t, arrive, arrive + 0.12))) * go * (1 - back) - 12 * E.bump(seg(t, 0, 0.16));
-            out.run = 1.4 * E.bump(Math.min(1, g * 1.1)) + 0.8 * E.bump(seg(t, leave, home));
-            out.rot += 0.2 * E.bump(g);
-        } else { // dash / slide
-            const go = E.inOut(seg(t, 0.08, arrive));
-            out.travel = reach * go * (1 - back) - 10 * E.bump(seg(t, 0, 0.16));
-            const running = E.bump(seg(t, 0.08, arrive)) + 0.8 * E.bump(seg(t, leave, home));
-            if (a === 'slide') { out.sy *= 1 - 0.08 * running; out.rot += 0.12 * running; }
-            else out.run = 1.1 * running;
-            out.lift = -5 * E.bump(seg(t, leave, home));
+            // pulled thin as it goes, snapping back as it returns
+            const thin = Math.max(E.bump(seg(t, 0.06, 0.34)), E.bump(seg(t, leave, home)));
+            out.sx *= 1 - 0.3 * thin; out.sy *= 1 + 0.12 * thin;
+            return out;
+        }
+        const crouch = E.bump(seg(t, 0, go * 1.5)), running = E.bump(seg(t, go, arrive)), homing = E.bump(seg(t, leave, home));
+        out.sy *= 1 - 0.07 * crouch; out.sx *= 1 + 0.05 * crouch;
+        // the body leans into its speed, and back as it brakes
+        out.rot += Math.max(-0.09, Math.min(0.17, (travel(t) - travel(Math.max(0, t - 0.015))) / 0.015 / reach * 0.02));
+        if (a === 'leap') {
+            const g = seg(t, go, arrive), since = t - arrive;
+            out.lift = -Math.min(70, reach * 0.4) * 4 * g * (1 - g) - 7 * homing;
+            out.sy *= 1 + 0.07 * E.bump(Math.min(1, g * 1.6)); out.sx *= 1 - 0.04 * E.bump(Math.min(1, g * 1.6));
+            const land = since > 0 ? Math.exp(-since * 20) * Math.cos(since * 40) : 0;
+            out.sx *= 1 + 0.13 * land; out.sy *= 1 - 0.13 * land;
+        } else if (a === 'slide') {
+            out.sy *= 1 - 0.08 * running; out.rot += 0.1 * running;
+            out.lift = -5 * homing;
+        } else {
+            out.run = (a === 'charge' ? 1.2 : 1) * Math.max(running, 0.7 * homing);
         }
         if (x.dx) out.dx = x.dx * 0.3; // a flourish on top, kept small
         return out;

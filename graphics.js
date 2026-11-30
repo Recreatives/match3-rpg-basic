@@ -401,7 +401,7 @@ function cgKeys(frames) {
 }
 // forearms and shins only exist on painted avatars (two-bone limbs); `drop`
 // sinks the body into its knees with the feet kept planted (leg IK).
-const CG_JOINTS = ['legL', 'legR', 'torso', 'head', 'armL', 'armR', 'foreL', 'foreR', 'shinL', 'shinR'];
+const CG_JOINTS = ['legL', 'legR', 'torso', 'head', 'armL', 'armR', 'foreL', 'foreR', 'shinL', 'shinR', 'wristR'];
 function cgRig(def) { const out = {}; CG_JOINTS.concat(['drop']).forEach(j => { if (def[j]) out[j] = cgKeys(def[j]); }); return out; }
 const Z = [0, 0], ONE = [1, 0];
 // arm angles: negative swings the arm forward/up toward the enemy (right),
@@ -437,14 +437,17 @@ const CG_RIGS = {
         head: [Z, [.25, -0.28], [.75, -0.25], ONE], torso: [Z, [.25, -0.12], [.75, -0.1], ONE] }),
     charge: cgRig({ armR: [Z, [.15, 0.8], [.4, -1.6], [.65, -1.4], ONE], armL: [Z, [.15, 0.6], [.4, -1.2], ONE],
         torso: [Z, [.15, -0.1], [.4, 0.3], [.65, 0.25], ONE],
-        legR: [Z, [.2, -0.5], [.3, 0.3], [.4, -0.5], [.55, 0.2], ONE], legL: [Z, [.2, 0.4], [.3, -0.3], [.4, 0.4], [.55, -0.2], ONE] }),
+        legR: [Z, [.4, -0.5], [.65, -0.4], ONE], legL: [Z, [.4, 0.38], [.65, 0.3], ONE] }),
     slam: cgRig({ armR: [Z, [.35, -3.0], [.5, -0.6], [.75, -0.7], ONE], armL: [Z, [.35, -2.8], [.5, -0.7], ONE],
         torso: [Z, [.35, -0.15], [.5, 0.25], ONE], legR: [Z, [.5, -0.3], ONE], legL: [Z, [.5, 0.2], ONE] }),
     dodge: cgRig({ torso: [Z, [.3, -0.28], ONE], head: [Z, [.3, -0.15], ONE], armL: [Z, [.3, 0.7], ONE], armR: [Z, [.3, -0.5], ONE],
         legL: [Z, [.3, 0.35], ONE], legR: [Z, [.3, -0.1], ONE] }),
     flinch: cgRig({ torso: [Z, [.15, -0.3], [.5, -0.1], ONE], head: [Z, [.15, -0.35], [.5, -0.1], ONE],
         armL: [Z, [.15, 0.8], [.6, 0.2], ONE], armR: [Z, [.15, -0.8], [.6, -0.2], ONE], legL: [Z, [.15, 0.12], ONE], legR: [Z, [.15, -0.12], ONE] }),
-    death: cgRig({ torso: [Z, [1, -0.35]], head: [Z, [1, -0.4]], armL: [Z, [1, 0.9]], armR: [Z, [1, -0.9]], legL: [Z, [1, 0.2]], legR: [Z, [1, -0.3]] }),
+    // reels, sinks to its knees, drops forwards (whole body: cgDeathBody)
+    death: cgRig({ torso: [Z, [.15, -0.28], [.48, 0.32], [.64, 0.1], [.72, 0.16], [1, 0.14]], head: [Z, [.15, -0.36], [.48, 0.5], [.64, 0.1], [.72, 0.26], [1, 0.22]],
+        armL: [Z, [.15, 0.8], [.48, 0.1], [.64, -1.2], [1, -1.3]], armR: [Z, [.15, -0.8], [.48, 0.15], [.64, -1.0], [1, -1.1]],
+        legL: [Z, [.15, 0.15], [.64, 0.1], [1, 0.1]], legR: [Z, [.15, -0.2], [.64, -0.1], [1, -0.1]] }),
     // --- arena move set ---
     thrust: cgRig({ armR: [Z, [.3, 0.5], [.45, -1.5], [.7, -1.4], ONE], armL: [Z, [.3, 0.4], [.45, 0.7], ONE],
         torso: [Z, [.3, -0.08], [.45, 0.25], [.7, 0.2], ONE], legR: [Z, [.45, -0.55], [.7, -0.5], ONE], legL: [Z, [.45, 0.35], ONE] }),
@@ -508,8 +511,13 @@ const CG_RIGS = {
     K('stagger', { foreR: [Z, [.2, 0.7], ONE], foreL: [Z, [.2, 0.7], ONE], drop: [Z, [.2, 7], [.6, 3], ONE] });
     K('recoil', { foreR: [Z, [.15, -0.5], ONE], foreL: [Z, [.15, -0.5], ONE], drop: [Z, [.15, 6], ONE] });
     K('knockdown', { foreR: [Z, [.25, 0.8], [.6, 0.6], ONE], foreL: [Z, [.25, 0.8], [.6, 0.6], ONE], drop: [Z, [.25, 10], [.6, 10], ONE] });
-    K('death', { foreR: [Z, [1, 0.9]], foreL: [Z, [1, 0.9]], drop: [Z, [1, 18]], shinL: [Z, [1, 0.5]], shinR: [Z, [1, 0.6]] });
+    K('death', { foreR: [Z, [.15, 0.5], [.48, 0.2], [1, -0.3]], foreL: [Z, [.15, 0.5], [.48, 0.2], [1, -0.3]], wristR: [Z, [.48, 0.3], [.64, 0.8], [1, 0.8]], drop: [Z, [.15, 5], [.48, 30], [.64, 8], [1, 8]] });
     K('bowA', { foreR: [Z, [.25, 0.25], [.45, -0.55], [.52, 0.4], [.8, 0.15], ONE], drop: [Z, [.25, 3], [.8, 3], ONE] });
+    [['overhead', .3, .5], ['heavy', .35, .52], ['slam', .35, .5], ['xslash', .3, .5]].forEach(([n, w, a]) => K(n, { wristR: [Z, [w, -0.45], [a, 0.3], [a + 0.22, 0.15], ONE] }));
+    K('backhand', { wristR: [Z, [.3, -0.4], [.5, 0.35], ONE] });
+    K('uppercut', { wristR: [Z, [.3, 0.4], [.5, -0.3], ONE] });
+    K('throw', { wristR: [Z, [.3, -0.4], [.47, 0.4], ONE] });
+    K('victory', { wristR: [Z, [.3, 0.2], [.5, -0.25], [.7, 0.2], ONE] });
     // kneeling = sinking into the knees (legs stay planted) for avatars
     CG_RIGS.kneelA = cgRig({ drop: [Z, [.3, 22], [.75, 22], ONE], torso: [Z, [.3, 0.12], [.75, 0.12], ONE], head: [Z, [.3, 0.18], [.75, 0.18], ONE],
         armL: [Z, [.3, -0.4], [.75, -0.4], ONE], armR: [Z, [.3, -0.6], [.75, -0.6], ONE], foreR: [Z, [.3, 0.4], [.75, 0.4], ONE] });
@@ -524,11 +532,6 @@ CG_RIGS.bowA = cgRig({ armL: [Z, [.25, -0.3], [.8, -0.3], ONE], armR: [Z, [.25, 
     torso: [Z, [.25, -0.06], [.5, 0.06], ONE], head: [Z, [.25, 0.08], [.8, 0.08], ONE], legL: [Z, [.25, 0.12], [.8, 0.12], ONE], legR: [Z, [.25, -0.12], [.8, -0.12], ONE] });
 const CG_RIG_KEYS = { bowA: 0.47, overhead: 0.5, heavy: 0.52, spin: 0.5, stab: 0.45, xslash: 0.5, bow: 0.47, cast: 0.55, slam: 0.5, charge: 0.4,
     thrust: 0.45, uppercut: 0.5, backhand: 0.5, kick: 0.5, bash: 0.5, throw: 0.47, push: 0.5, summon: 0.55 };
-function cgRigWarp(rig, target) {
-    const a = CG_RIG_KEYS[rig];
-    if (target === null || target === undefined || a === undefined || target <= 0 || target >= 1) return t => t;
-    return t => t <= target ? a * t / target : a + (1 - a) * (t - target) / (1 - target);
-}
 // which rig animation each class uses for each action (VFX + body motion
 // live in CG_CLASS_ACTIONS below)
 const CG_CLASS_RIGS = {
@@ -848,20 +851,7 @@ function cgFrame(ticker) {
                 const u = Math.min(1, (now - stage.idleFrom) / CG_IDLE_BLEND_MS), k = u * u * (3 - 2 * u);
                 const sec = now / 1000, j = stage.joints;
                 if (stage.idleStyle && j.shinL) {
-                    // painted avatars: the body sinks into its knees and rises
-                    // (feet planted), arms and weapon drift out of phase, the
-                    // head settles, each class at its own rhythm
-                    const I = stage.idleStyle, ph = stage.breathPhase, w = 2 * Math.PI * I.hz;
-                    const b = 0.5 + 0.5 * Math.sin(sec * w + ph);
-                    stage.portraitSprite.scale.set(stage.portraitBaseScale);
-                    if (j.torso) j.torso.rotation = k * I.torso * Math.sin(sec * w * 0.5 + ph + 1);
-                    if (j.head) j.head.rotation = k * I.head * Math.sin(sec * w * 0.5 + ph + 2.2);
-                    if (j.armR) j.armR.rotation = k * I.sway * Math.sin(sec * w + ph + 0.9);
-                    if (j.foreR) j.foreR.rotation = -k * I.sway * 1.3 * Math.sin(sec * w + ph + 1.6);
-                    if (j.armL) j.armL.rotation = -k * I.sway * 0.8 * Math.sin(sec * w + ph + 0.3);
-                    if (j.foreL) j.foreL.rotation = k * I.sway * 1.1 * Math.sin(sec * w + ph + 1.1);
-                    ['legL', 'legR', 'shinL', 'shinR'].forEach(n => { if (j[n]) j[n].rotation = 0; });
-                    stage._setDrop(k * I.bob * b);
+                    cgIdlePose(stage, now, k); // painted avatars (motion.js)
                 } else {
                     const b = k * Math.sin(sec * 2.4 + stage.breathPhase);
                     stage.portraitSprite.scale.set(stage.portraitBaseScale * (1 - 0.012 * b), stage.portraitBaseScale * (1 + 0.022 * b));
@@ -876,6 +866,7 @@ function cgFrame(ticker) {
         }
         if (stage._updateAuras(performance.now())) stage.needsRender = true;
         if (stage._updateCape()) stage.needsRender = true;
+        if (cgMotionFrame(stage)) stage.needsRender = true; // springs, cross-fades, feet (motion.js)
         // arena fighters: the arena paints them all at once (cgRenderArenas)
         if (stage.arena) {
             if (stage.needsRender || stage.activeTweens > 0) { stage.arena.dirty = true; stage.needsRender = false; }
@@ -1015,6 +1006,7 @@ class CombatStage {
         this.rigHandJoint = null;
         this.rigLegs = null;
         this.idleStyle = null;
+        this.armRest = null;
         this.charKey = url.split('/').pop().replace(/\.[a-z]+$/, '');
         this.sizeBoost = 1;
         this.facing = this.embedded ? (this.side === 'right' ? -1 : 1) : (this.charKey.indexOf('monster_') === 0 ? -1 : 1);
@@ -1033,7 +1025,7 @@ class CombatStage {
         this.rigBox = null;
         const built = this._buildRig(parts, rig.pivots, this.facing < 0);
         this.portraitSprite.addChild(built.inner);
-        this.joints = built.joints;
+        this._useRig(built);
         this.stripW = 200;
         this.stripH = 250;
         this.portraitSprite.tint = 0xffffff;
@@ -1067,6 +1059,8 @@ class CombatStage {
         this.rigHandJoint = painted.handJoint || null;
         this.rigLegs = painted.legs || null;
         this.idleStyle = painted.idle || null;
+        this.armRest = painted.armRest;
+        this.armRigs = {}; // the weapon arm's poses for this body (motion.js)
         this._installRig(parts, painted.pivots, painted.hand, painted.box);
         this.rigHandL = painted.handL || null;
         this.gearFx = cgGearFxFrom(spec);
@@ -1234,7 +1228,7 @@ class CombatStage {
         this.portraitSprite.removeChildren().forEach(c => c.destroy({ children: true }));
         const built = this._buildRig(parts, pivots, this.facing < 0, this.rigBox);
         this.portraitSprite.addChild(built.inner);
-        this.joints = built.joints;
+        this._useRig(built);
         this.stripW = 200;
         this.stripH = 250;
         this.portraitSprite.tint = 0xffffff;
@@ -1242,6 +1236,13 @@ class CombatStage {
         this.dead = false;
         this._fitPortrait();
         this.needsRender = true;
+    }
+
+    _useRig(built) {
+        this.joints = built.joints;
+        this.rigInner = built.inner;
+        this.rigInnerX = built.inner.position.x;
+        this.motion = {}; // springs and cross-fades start afresh (motion.js)
     }
 
     // Builds the joint hierarchy for a set of part textures: back and legs on
@@ -1276,7 +1277,9 @@ class CombatStage {
             torso.addChildAt(limb('armL', 'foreL'), 0);
             torso.addChild(joint('head'));
             if (parts.foreLf) torso.addChild(limb('armLf', 'foreLf'));
-            torso.addChild(limb('armR', 'foreR'));
+            const armR = limb('armR', 'foreR');
+            if (parts.wristR) joints.foreR.addChild(joint('wristR'));
+            torso.addChild(armR);
             inner.addChild(torso);
             const root = new PIXI.Container();
             root.pivot.set(100, 250);
@@ -1411,36 +1414,39 @@ class CombatStage {
         const back = -this.facing; // pushed away from whoever it faces
         const sprite = this.portraitSprite, k = this.size[0] / 90;
         let rig, ms, push;
-        if (tier >= 3) { rig = 'knockdown'; ms = 1300; push = 26; }
+        if (tier >= 3) { rig = 'knockdown'; ms = 1300; push = 14; }
         else if (tier === 2) { rig = cgRand() < 0.5 ? 'stagger' : 'recoil'; ms = 760; push = 20; }
         else { rig = cgRand() < 0.5 ? 'flinch' : 'recoil'; ms = 520; push = 12; }
-        const anim = CG_RIGS[rig];
+        const anim = CG_RIGS[rig], peak = CG_HIT_PEAK[rig];
         const token = ++this.performToken;
+        cgBlendPose(this, 0); // a blow lands at once
+        cgKickSprings(this, tier >= 3 ? -9 : tier === 2 ? -6 : -3.5);
+        this.motion.shock = tier >= 3 ? 3.5 : tier === 2 ? 2.5 : 0;
         this.activeMove = { reaction: true };
+        this._react(tier, anim, peak, ms, push * k, back, token);
+    }
+
+    _react(tier, anim, peak, ms, push, back, token) {
+        const sprite = this.portraitSprite, k = this.size[0] / 90;
         this._tween(ms, t => {
             if (token !== this.performToken) return;
-            let dx, rot = 0, dy = 0;
-            if (tier >= 3) {
-                // thrown back, down on the ground, then back up
-                const fly = CG_EASE.out(CG_EASE.seg(t, 0, 0.25)), up = CG_EASE.inOut(CG_EASE.seg(t, 0.6, 0.95));
-                dx = push * k * fly * (1 - up * 0.6);
-                rot = back * 1.25 * fly * (1 - up);
-                dy = -18 * k * CG_EASE.bump(CG_EASE.seg(t, 0, 0.25)) / 3;
-            } else {
-                dx = push * k * Math.sin(Math.min(1, t * 1.4) * Math.PI) * (1 - t * 0.3);
-                rot = back * 0.16 * Math.sin(t * Math.PI);
-            }
-            sprite.x = this.baseX + back * dx;
-            sprite.y = this.baseY + dy;
-            sprite.rotation = rot;
-            this._applyRig(anim, t);
+            const p = cgHitBody(tier, t);
+            const lie = tier >= 3 ? cgLieOffset(this, back * p.rot) : { x: 0, y: 0 };
+            sprite.x = this.baseX + back * push * p.x + lie.x;
+            sprite.y = this.baseY + 24 * k * p.y + lie.y;
+            sprite.rotation = back * p.rot;
+            sprite.scale.set(this.portraitBaseScale * p.sx, this.portraitBaseScale * p.sy);
+            // the rig starts ON its hardest pose: that is what a hit-stop freezes
+            this._applyRig(anim, tier >= 3 && t > 0.6 ? 0.6 + 0.4 * CG_EASE.seg(t, 0.6, 0.96) : peak + (tier >= 3 ? 0.6 - peak : 1 - peak) * (tier >= 3 ? t / 0.6 : t));
         }, () => {
             if (token !== this.performToken) return;
             this.activeMove = null;
             sprite.x = this.baseX; sprite.y = this.baseY; sprite.rotation = 0;
+            sprite.scale.set(this.portraitBaseScale);
             this._applyRig(null, 0);
         });
-        if (this.arena && tier >= 3) this._after(ms * 0.25, () => { const p = this.arena.bodyPoint(this, 0); this.arena.dust(p.x, p.y, 8, back); this.arena.shake(4, 220); });
+        if (this.arena && tier === 2) { const p = this.arena.bodyPoint(this, 0); this.arena.dust(p.x, p.y, 3, back); }
+        if (this.arena && tier >= 3) this._after(ms * 0.32, () => { const p = this.arena.bodyPoint(this, 0); this.arena.dust(p.x, p.y, 8, back); this.arena.shake(4, 220); });
     }
 
     // The one big moment per class: the arena dims, the camera pushes in on
@@ -1529,24 +1535,27 @@ class CombatStage {
             if (!foe) return;
             if (kind !== 'self' && this.weaponRarity && cgEffectsEnabled() && typeof pfxRaritySpark === 'function') pfxRaritySpark(this, foe);
             if (tier >= 2) cgHitStop(tier >= 3 ? 110 : 60);
-            arena.shake(tier >= 3 ? 7 : tier === 2 ? 4 : 2, 260);
+            arena.shake(tier >= 3 ? 7 : tier === 2 ? 4 : 2, 300, f); // the camera is shoved along with the blow
             if (kind === 'melee' && !pfxDone) {
                 const p = arena.bodyPoint(foe, 0.55);
                 arena.impact(p.x - f * 8, p.y, move.color || 0xffffff, 0.5 + 0.3 * tier);
             }
         });
         const sprite = this.portraitSprite;
-        const rigAnim = (this.isAvatar && CG_RIGS[move.rig + 'A']) || CG_RIGS[move.rig];
+        const rigAnim = cgArmRig(this, this.isAvatar && CG_RIGS[move.rig + 'A'] ? move.rig + 'A' : move.rig);
         const keyT = kind === 'ranged' ? (move.launchMs || 230) / ms : kind === 'melee' ? impactMs / ms : null;
-        const warp = cgRigWarp(move.rig, keyT);
+        const warp = cgStrikeMap(this.isAvatar && CG_RIGS[move.rig + 'A'] ? move.rig + 'A' : move.rig, keyT, ms, tier);
         const body = typeof cgBodyMotion === 'function' ? cgBodyMotion(move, reach, impactMs / ms) : (t => ({}));
         const k = this.size[0] / 90;
         const room = arena ? Infinity : Math.max(4, (this.size[0] - (this.stripW || 200) * this.portraitBaseScale) / 2 + this.size[0] * 0.08);
         // start from wherever the body is now (an interrupted move) instead of snapping
         const from = { x: sprite.x - this.baseX, y: sprite.y - this.baseY, r: sprite.rotation };
         const token = ++this.performToken;
+        cgBlendPose(this, CG_BLEND_MS);
         this.activeMove = move;
-        let stepSide = 0;
+        // copies of a body that vanishes or storms ahead
+        if (pfxDone && this.isAvatar && cgEffectsEnabled() && (move.approach === 'blink' || move.approach === 'charge')) CG_VFX.afterimages(this, move.color || 0x9fb4ff, { n: 3 });
+        let step = 0;
         this._tween(ms, t => {
             if (token !== this.performToken) return;
             const p = body(t);
@@ -1562,17 +1571,10 @@ class CombatStage {
             sprite.alpha = p.alpha === undefined ? 1 : p.alpha;
             this._applyRig(rigAnim, warp(t));
             if (p.run) {
-                // running legs/arms layered over the move's own pose
-                const ph = t * ms / 1000 * 15, j = this.joints;
-                if (j.legL) j.legL.rotation += 0.75 * p.run * Math.sin(ph);
-                if (j.legR) j.legR.rotation -= 0.75 * p.run * Math.sin(ph);
-                // the trailing leg's knee folds, the arms pump
-                if (j.shinL) j.shinL.rotation += 1.0 * p.run * Math.max(0, Math.sin(ph));
-                if (j.shinR) j.shinR.rotation += 1.0 * p.run * Math.max(0, -Math.sin(ph));
-                if (j.foreL) j.foreL.rotation -= 0.35 * p.run * Math.sin(ph);
-                if (j.torso) j.torso.rotation += 0.12 * p.run;
-                const side = Math.sin(ph) > 0 ? 1 : -1;
-                if (arena && side !== stepSide && Math.abs(p.run) > 0.3) { stepSide = side; const q = arena.bodyPoint(this, 0); arena.dust(q.x, q.y, 2, -f); }
+                // steps that match the ground covered (motion.js)
+                const ph = cgRunPhase(this, p.travel || 0, reach), n = Math.floor(ph / Math.PI);
+                cgRunCycle(this, ph, Math.min(1.2, p.run));
+                if (arena && n !== step && p.run > 0.3) { step = n; const q = arena.bodyPoint(this, 0); arena.dust(q.x, q.y, 2, -f); }
             }
             this.effectLayer.x = this.backLayer.x = sprite.x - this.baseX;
             this.effectLayer.y = this.backLayer.y = Math.min(0, sprite.y - this.baseY);
@@ -1592,31 +1594,49 @@ class CombatStage {
     playEntrance() {
         if (!this.arena || this.dead) return;
         const sprite = this.portraitSprite, from = this.arena.size[0] - (this.root.x + this.baseX) + 60;
-        const boss = this.charKey === 'monster_boss';
+        const kind = this.charKey, boss = kind === 'monster_boss', k = this.size[0] / 90, f = this.facing;
         const token = ++this.performToken;
         this.activeMove = { entrance: true };
-        this._tween(boss ? 1100 : 900, t => {
+        let step = 0, landed = false;
+        this._tween(boss ? 1100 : kind === 'monster_armored' ? 1150 : 900, t => {
             if (token !== this.performToken) return;
-            const e = CG_EASE.out(t);
-            sprite.x = this.baseX + (1 - e) * from;
-            sprite.y = this.baseY - (boss ? 40 * CG_EASE.bump(CG_EASE.seg(t, 0, 0.8)) : 0);
-            const ph = t * 14, j = this.joints;
-            if (!boss) { if (j.legL) j.legL.rotation = 0.6 * Math.sin(ph) * (1 - t); if (j.legR) j.legR.rotation = -0.6 * Math.sin(ph) * (1 - t); }
-            if (j.armL) j.armL.rotation = -0.3 * Math.sin(ph) * (1 - t);
-            if (j.armR) j.armR.rotation = 0.3 * Math.sin(ph) * (1 - t);
+            const p = cgEntranceBody(kind, t);
+            sprite.x = this.baseX + p.far * from;
+            sprite.y = this.baseY - 60 * k * p.lift;
+            sprite.scale.set(this.portraitBaseScale * p.sx, this.portraitBaseScale * p.sy);
+            sprite.alpha = p.alpha === undefined ? 1 : p.alpha;
+            this._applyRig(boss && !p.landed ? CG_RIGS.heavy : boss ? CG_RIGS.slam : null, boss ? (p.landed ? 0.5 + 0.5 * CG_EASE.seg(t, 0.8, 1) : 0.35) : 0);
+            if (p.run) {
+                const ph = cgRunPhase(this, (1 - p.far) * from, from);
+                cgRunCycle(this, ph, p.run);
+                if (Math.floor(ph / Math.PI) !== step) {
+                    step = Math.floor(ph / Math.PI);
+                    const q = this.arena.bodyPoint(this, 0);
+                    this.arena.dust(q.x, q.y, kind === 'monster_armored' ? 4 : 2, -f);
+                    if (kind === 'monster_armored') this.arena.shake(2, 140);
+                }
+            }
+            if (p.landed && !landed) {
+                landed = true;
+                const q = this.arena.bodyPoint(this, 0);
+                this.arena.dust(q.x, q.y, 12);
+                this.arena.shake(8, 400);
+                if (typeof pfxBossLanding === 'function') pfxBossLanding(this);
+            }
         }, () => {
             if (token !== this.performToken) return;
             this.activeMove = null;
-            sprite.x = this.baseX; sprite.y = this.baseY;
+            sprite.x = this.baseX; sprite.y = this.baseY; sprite.alpha = 1;
+            sprite.scale.set(this.portraitBaseScale);
             this._applyRig(null, 0);
-            if (boss && this.arena) { const p = this.arena.bodyPoint(this, 0); this.arena.dust(p.x, p.y, 12); this.arena.shake(8, 400); if (typeof pfxBossLanding === 'function') pfxBossLanding(this); }
         });
     }
 
     // Arms up after the opponent falls.
     playVictory() {
         if (this.dead) return;
-        this._perform({ id: 'victory', kind: 'self', ms: 1200, rig: 'victory', pose: CG_POSE.float(6) });
+        const own = CG_VICTORY[String(this.charKey).replace('avatar_', '')];
+        this._perform({ id: 'victory', kind: 'self', ms: 1300, rig: own ? own[0] : 'victory', pose: CG_POSE.float(own ? own[1] : 6) });
     }
 
     // Persistent looks, drawn behind the fighter every frame they're on:
@@ -1707,10 +1727,8 @@ class CombatStage {
     }
 
     _shake(target, magnitude, durationMs) {
-        this._tween(durationMs, t => {
-            const decay = 1 - t;
-            target.x = this.baseX + (Math.random() * 2 - 1) * magnitude * decay;
-        }, () => { target.x = this.baseX; });
+        if (target !== this.portraitSprite) return;
+        this._tween(durationMs, t => { this.shakeX = magnitude * 0.6 * Math.sin(t * 34) * (1 - t) * (1 - t); }, () => { this.shakeX = 0; });
     }
 
     // A sharp push away from rest plus a stagger tilt, unlike _shake's small
@@ -1782,17 +1800,33 @@ class CombatStage {
         this.performToken++; // stop whatever move was running
         this.activeMove = null;
         this.dead = true;
-        this._rigTween('death', 650, true);
+        cgBlendPose(this, 90);
+        const ms = CG_DEATH_MS[this.charKey] || 1250, f = this.facing, k = this.size[0] / 90, boss = this.charKey === 'monster_boss';
+        if (this.charKey !== 'monster_drain') this._rigTween('death', ms, true);
         if (typeof pfxDeath === 'function') pfxDeath(this); // poof / soul / blast (pfx.js)
         const foe = this.arena ? this.arena.opponentOf(this) : null;
-        if (foe && !foe.dead) this._after(450, () => foe.playVictory());
-        this._tween(650, t => {
-            sprite.rotation = 0.5 * t;
-            sprite.y = this.baseY + this.size[1] * 0.12 * t;
-            sprite.alpha = 1 - t;
-            const c = Math.round(255 - 90 * t);
+        if (foe && !foe.dead) this._after(950, () => foe.playVictory());
+        if (this.arena && this.charKey !== 'monster_drain') {
+            this._after(ms * CG_DEATH_FALL, () => {
+                if (!this.dead) return;
+                const p = this.arena.bodyPoint(this, 0);
+                this.arena.dust(p.x + f * 20, p.y, boss ? 12 : 6);
+                this.arena.shake(boss ? 8 : 3, boss ? 450 : 220);
+            });
+        }
+        // (a new fighter on this stage clears `dead`: the fall stops there)
+        this._tween(ms, t => {
+            if (!this.dead) return;
+            const p = cgDeathBody(this.charKey, t);
+            const lie = cgLieOffset(this, f * p.rot);
+            sprite.x = this.baseX - f * 9 * k * p.x + lie.x;
+            sprite.y = this.baseY + (this.charKey === 'monster_drain' ? 34 : 8) * k * p.y + lie.y;
+            sprite.rotation = f * p.rot;
+            sprite.scale.set(this.portraitBaseScale * p.sx, this.portraitBaseScale * p.sy);
+            sprite.alpha = p.alpha;
+            const c = Math.round(255 - 110 * CG_EASE.seg(t, 0.3, 1));
             sprite.tint = (255 << 16) | (c << 8) | c;
-        }, () => { sprite.alpha = 0; });
+        }, () => { if (this.dead) sprite.alpha = 0; });
     }
 
     async revive() {
@@ -1904,8 +1938,12 @@ function cgSetBarWithGhost(barId, pct) {
 // .bar-container. `containerEl` (not an id) since the three modes don't
 // all reach their HP bar's container the same way - callers already have
 // the element in hand more often than not.
+// Also sets how its fighter stands (motion.js cgIdlePose).
+const CG_LOW_HP_STAGE = { 'player-hp-bar-container': 'player-sprite', 'enemy-hp-bar-container': 'enemy-sprite', 'pvp-my-hp-bar-container': 'pvp-my-sprite', 'coop-my-hp-bar-container': 'coop-my-sprite' };
 function cgSetLowHpWarning(containerEl, isLow) {
     if (!containerEl) return;
+    const st = cgStages[CG_LOW_HP_STAGE[containerEl.id]];
+    if (st) st.lowHp = !!isLow;
     containerEl.classList.toggle('low-hp', !!isLow);
 }
 
